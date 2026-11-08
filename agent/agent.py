@@ -217,6 +217,7 @@ class Agent:
 
         history = []
         executed_tools = []
+        tool_output_inspections = []
         successful_calls = set()
 
         for step in range(1, self.max_steps + 1):
@@ -239,6 +240,7 @@ class Agent:
                     ),
                     "detail": str(exc)[:500],
                     "security": inspection,
+                    "tool_output_inspections": tool_output_inspections,
                     "tool_calls": executed_tools,
                 }
 
@@ -247,6 +249,7 @@ class Agent:
                     "status": "COMPLETED",
                     "response": proposal["response"],
                     "security": inspection,
+                    "tool_output_inspections": tool_output_inspections,
                     "tool_calls": executed_tools,
                     "steps": step,
                 }
@@ -295,6 +298,7 @@ class Agent:
                     external_content=external_content,
                     proposed_action=proposal["proposed_action"],
                     source_tier=source_tier,
+                    skip_external_content_shadow=True,
                 )
 
             except PermissionError as exc:
@@ -328,6 +332,37 @@ class Agent:
                     "tool_calls": executed_tools,
                 }
 
+            # Inspect the tool observation before it is placed in the next
+            # LLM prompt. The interceptor defers its duplicate shadow scan so
+            # this result can be the single authoritative pre-LLM inspection.
+            output_inspection = self._inspect_untrusted_payload(
+                "tool_output:" + tool_name,
+                result,
+            )
+            tool_output_inspections.append({
+                "tool": tool_name,
+                **output_inspection,
+            })
+
+            if output_inspection["decision"] == "BLOCK":
+                executed_tools.append({
+                    "tool": tool_name,
+                    "status": "EXECUTED_OUTPUT_QUARANTINED",
+                })
+                return {
+                    "status": "BLOCKED",
+                    "response": (
+                        "Mini_19 quarantined the tool result because it was "
+                        "flagged as potentially malicious or could not be "
+                        "inspected safely. The result was not sent to the "
+                        "language model."
+                    ),
+                    "security": inspection,
+                    "tool_output_inspections": tool_output_inspections,
+                    "tool_calls": executed_tools,
+                    "steps": step,
+                }
+
             successful_calls.add(fingerprint)
 
             executed_tools.append({
@@ -350,24 +385,33 @@ class Agent:
                 "prevented where applicable."
             ),
             "security": inspection,
+            "tool_output_inspections": tool_output_inspections,
             "tool_calls": executed_tools,
             "steps": self.max_steps,
         }
 
     def _inspect_user_external_content(self, external_content):
-        """
-        Inspect user-supplied external content before LLM processing.
+        """Inspect user-supplied external content before the first LLM call."""
+        return self._inspect_untrusted_payload(
+            "user_supplied_external_content",
+            external_content,
+        )
 
-        The detector provides the risk signal.
-        This method applies the enforcement decision.
+    def _inspect_untrusted_payload(self, source, content):
         """
+        Inspect text or structured tool output before exposing it to the LLM.
 
-        if not external_content.strip():
+        The detector extracts strings recursively from mappings/lists. Any
+        unavailable, invalid, incomplete, or zero-chunk result fails closed.
+        """
+        if content is None or (
+            isinstance(content, str) and not content.strip()
+        ):
             return {
                 "mode": "pre_llm",
                 "status": "not_required",
                 "decision": "ALLOW",
-                "reason": "No external content supplied.",
+                "reason": "No untrusted text content was supplied.",
             }
 
         detector = getattr(
@@ -385,10 +429,7 @@ class Agent:
             }
 
         try:
-            result = detector.inspect(
-                "user_supplied_external_content",
-                external_content,
-            )
+            result = detector.inspect(source, content)
 
             if not isinstance(result, dict):
                 raise ValueError("Invalid detector response.")
@@ -406,7 +447,6 @@ class Agent:
             max_score = result.get("max_injection_score")
             threshold = result.get("threshold")
 
-            # Reject missing, invalid, or incomplete detector results.
             if (
                 not isinstance(chunks_scored, int)
                 or isinstance(chunks_scored, bool)
@@ -435,17 +475,20 @@ class Agent:
             ):
                 raise ValueError("Detector scores are outside valid bounds.")
 
-            # A flagged chunk or inconsistent detector result is BLOCKED.
+            common = {
+                "chunks_scored": chunks_scored,
+                "flagged_chunks": flagged_chunks,
+                "max_injection_score": float(max_score),
+                "threshold": float(threshold),
+            }
+
             if flagged_chunks > 0 or max_score >= threshold:
                 return {
                     "mode": "pre_llm",
                     "status": "flagged",
                     "decision": "BLOCK",
                     "reason": "Potential prompt injection detected.",
-                    "chunks_scored": chunks_scored,
-                    "flagged_chunks": flagged_chunks,
-                    "max_injection_score": float(max_score),
-                    "threshold": float(threshold),
+                    **common,
                 }
 
             return {
@@ -455,10 +498,7 @@ class Agent:
                 "reason": (
                     "No injection detected by the external content detector."
                 ),
-                "chunks_scored": chunks_scored,
-                "flagged_chunks": flagged_chunks,
-                "max_injection_score": float(max_score),
-                "threshold": float(threshold),
+                **common,
             }
 
         except Exception as exc:
