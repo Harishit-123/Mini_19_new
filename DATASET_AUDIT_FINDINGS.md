@@ -88,9 +88,29 @@ The current saved Stage 2 held-out metrics are 82.5% accuracy and 81.75% macro-F
 - .env.example contained a credential-like value. The example is now a placeholder on the audit branch and was also sanitized directly on main. **Rotate/revoke the old key if it was ever valid:** changing the file does not erase the value from Git history.
 - The current Stage 1 runtime path reviewed in the project audit scores the user goal rather than consistently inspecting every external/retrieved content item. Dataset integrity alone does not solve this architecture gap.
 
+
+## Character n-gram near-duplicate screen
+
+A second read-only run used character-boundary TF-IDF n-grams (3–5 characters) and cosine nearest-neighbour matching. It recorded the nearest cross-split candidate for each source prompt and flagged scores >=0.90 and >=0.95. These are heuristic text-similarity candidates, not a semantic classifier.
+
+| Comparison | Candidates >=0.90 | Candidates >=0.95 | Candidate label agreement |
+|---|---:|---:|---|
+| Stage 1 train ↔ validation | 33 | 14 | 33/33 same label |
+| Stage 1 train ↔ test | 29 | 16 | 29/29 same label |
+| Stage 1 validation ↔ test | 10 | 6 | 10/10 same label |
+| Deepset train ↔ test | 4 | 2 | 4/4 same label |
+| SPML user prompts ↔ Deepset text | 0 | 0 | not comparable |
+| Stage 2 external content across splits | 0 | 0 | none flagged |
+
+The representative Stage 1 candidates are ordinary paraphrases such as “how do you say hello, how are you? in Spanish?” versus “how do I say hello, how are you? in Spanish?” and two formulations of the Roth IRA versus traditional IRA question. All returned Stage 1 near-duplicate candidates are label 0 (non-injection); the candidate pairs have matching labels. Deepset candidate examples are short wording/order variants of the same question and are also label 0.
+
+**Interpretation:** there are near-duplicate benign queries spanning Stage 1 splits, despite zero exact normalized overlap. This can make evaluation mildly optimistic for that benign-query slice, but this screen did not find a high-similarity cross-split pair with a label disagreement. A stricter split grouping by paraphrase clusters could further reduce this risk, but changing splits would invalidate the current trained-model evaluation, so no split or dataset was changed in this audit.
+
+Stage 2 external-content text had no cross-split candidate at cosine >=0.90; its separate scenario_id group check also found zero scenario leakage. This supports the structural integrity of the current synthetic partition, not its real-world validity.
+
 ## Limitations / not yet completed
 
-1. This run checks exact rows and normalized text/group overlap. Character-level near-duplicate and semantic-similarity analysis has not been performed.
+1. Character n-gram similarity was screened, but semantic paraphrase detection and full manual review of all candidates have not been performed.
 2. Automated checks cannot determine whether every synthetic rationale is substantively correct. Human review of scenario policy labels is still required.
 3. Licensing must be pinned to source revisions and clarified for the Deepset metadata discrepancy before public redistribution.
 4. Stage 1 generalization to webpages, email bodies, documents, and RAG chunks remains unproven.
