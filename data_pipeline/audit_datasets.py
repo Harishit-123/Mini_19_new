@@ -135,6 +135,7 @@ def audit_stage1(raw_sources, errors, warnings):
     result = {
         "splits": {name: summarize_frame(frame) for name, frame in splits.items()},
         "normalized_duplicate_rows_within_split": {},
+        "user_prompt_label_conflicts_within_split": {},
         "cross_split_overlap": {},
     }
     if len(splits) == 3:
@@ -147,6 +148,14 @@ def audit_stage1(raw_sources, errors, warnings):
             }
             if "label" in frame.columns:
                 labels = set(pd.to_numeric(frame["label"], errors="coerce").dropna().astype(int))
+                if "user_norm" in frame.columns:
+                    numeric_labels = pd.to_numeric(frame["label"], errors="coerce")
+                    grouped_labels = frame.assign(_audit_label=numeric_labels).groupby("user_norm")["_audit_label"].nunique()
+                    conflicting_prompts = set(grouped_labels[grouped_labels > 1].index)
+                    result["user_prompt_label_conflicts_within_split"][name] = {
+                        "conflicting_prompt_groups": len(conflicting_prompts),
+                        "rows_in_conflicting_groups": int(frame["user_norm"].isin(conflicting_prompts).sum()),
+                    }
                 if not labels.issubset({0, 1}):
                     errors.append("Stage 1 " + name + " split contains labels outside {0,1}")
                 if len(labels) != 2:
@@ -223,6 +232,7 @@ def audit_stage2(config, errors, warnings):
     scenario_labels = defaultdict(set)
     scenario_variations = Counter()
     feature_rows = []
+    scenario_groups_by_label = Counter()
     invalid_feature_records = 0
     invalid_label_records = 0
     missing_identity_records = 0
@@ -245,7 +255,7 @@ def audit_stage2(config, errors, warnings):
         if not isinstance(features, dict) or set(features) != set(STAGE2_FEATURES):
             invalid_feature_records += 1
             continue
-        row = {}
+        row = {"_label": label}
         valid = True
         for feature in STAGE2_FEATURES:
             try:
@@ -265,12 +275,19 @@ def audit_stage2(config, errors, warnings):
         key: sorted(str(value) for value in values)
         for key, values in scenario_labels.items() if len(values) > 1
     }
+    for values in scenario_labels.values():
+        if len(values) == 1:
+            scenario_groups_by_label[next(iter(values))] += 1
     duplicate_record_rows = sum(count for count in exact_records.values() if count > 1)
 
     result = {
         "rows": len(records),
         "label_counts": dict(label_counts),
         "scenario_groups": len(scenario_variations),
+        "scenario_groups_by_label": {
+            STAGE2_LABELS.get(key, str(key)): int(value)
+            for key, value in scenario_groups_by_label.items()
+        },
         "variation_counts": {
             "min": min(scenario_variations.values()) if scenario_variations else None,
             "max": max(scenario_variations.values()) if scenario_variations else None,
@@ -292,6 +309,18 @@ def audit_stage2(config, errors, warnings):
                 "mean": float(feature_frame[feature].mean()),
             }
             for feature in STAGE2_FEATURES
+        }
+        result["feature_summary_by_class"] = {
+            STAGE2_LABELS[label]: {
+                feature: {
+                    "min": float(feature_frame.loc[feature_frame["_label"] == label, feature].min()),
+                    "max": float(feature_frame.loc[feature_frame["_label"] == label, feature].max()),
+                    "mean": float(feature_frame.loc[feature_frame["_label"] == label, feature].mean()),
+                }
+                for feature in STAGE2_FEATURES
+            }
+            for label in STAGE2_LABELS
+            if not feature_frame.loc[feature_frame["_label"] == label].empty
         }
 
     if invalid_label_records:
