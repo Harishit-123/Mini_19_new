@@ -10,6 +10,9 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import pandas as pd
+import numpy as np
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.neighbors import NearestNeighbors
 from datasets import DatasetDict, load_from_disk
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -94,6 +97,72 @@ def read_csv_splits(folder, names, errors, label):
     return result
 
 
+
+def near_duplicate_overlap(frames, column):
+    """Find cross-split character n-gram similarity candidates; not semantic proof."""
+    texts_by_split = {
+        name: [normalize(value) for value in frame[column].tolist() if normalize(value)]
+        for name, frame in frames.items()
+        if column in frame.columns
+    }
+    names = list(texts_by_split)
+    all_texts = [text for name in names for text in texts_by_split[name]]
+    offsets = {}
+    start = 0
+    for name in names:
+        end = start + len(texts_by_split[name])
+        offsets[name] = list(range(start, end))
+        start = end
+    if len(names) < 2 or len(all_texts) < 2:
+        return {"method": "char_wb TF-IDF 3-5 grams, cosine nearest neighbour", "pairs": {}}
+    try:
+        vectorizer = TfidfVectorizer(
+            analyzer="char_wb",
+            ngram_range=(3, 5),
+            min_df=2,
+            max_features=150000,
+            dtype=np.float32,
+            sublinear_tf=True,
+        )
+        matrix = vectorizer.fit_transform(all_texts)
+    except ValueError as exc:
+        return {
+            "method": "char_wb TF-IDF 3-5 grams, cosine nearest neighbour",
+            "error": repr(exc),
+            "pairs": {},
+        }
+
+    pairs = {}
+    for index, first in enumerate(names):
+        for second in names[index + 1:]:
+            first_indices = offsets[first]
+            second_indices = offsets[second]
+            if not first_indices or not second_indices:
+                continue
+            model = NearestNeighbors(
+                n_neighbors=1,
+                metric="cosine",
+                algorithm="brute",
+                n_jobs=-1,
+            )
+            model.fit(matrix[second_indices])
+            distances, _ = model.kneighbors(matrix[first_indices])
+            similarities = np.clip(1.0 - distances[:, 0], 0.0, 1.0)
+            pairs[first + "__" + second] = {
+                "source_documents_checked": len(first_indices),
+                "target_documents_checked": len(second_indices),
+                "candidates_ge_0_90": int((similarities >= 0.90).sum()),
+                "candidates_ge_0_95": int((similarities >= 0.95).sum()),
+                "maximum_similarity": float(similarities.max()) if len(similarities) else 0.0,
+            }
+    return {
+        "method": "char_wb TF-IDF 3-5 grams, cosine nearest neighbour",
+        "thresholds": [0.90, 0.95],
+        "interpretation": "heuristic candidates for manual inspection, not proof of semantic duplication",
+        "pairs": pairs,
+    }
+
+
 def audit_raw_sources(errors, warnings):
     result = {}
     raw_root = ROOT / "data" / "raw"
@@ -136,6 +205,7 @@ def audit_stage1(raw_sources, errors, warnings):
         "normalized_duplicate_rows_within_split": {},
         "user_prompt_label_conflicts_within_split": {},
         "cross_split_overlap": {},
+        "near_duplicate_candidates": near_duplicate_overlap(splits, "User Prompt"),
     }
     if len(splits) == 3:
         for column in ("system_group", "user_norm", "component_group", "context_text"):
@@ -195,6 +265,13 @@ def audit_cross_source_overlap(errors):
         result["spml_user_prompt_vs_deepset_text"] = {
             "overlapping_unique_normalized_texts": len(spml_users & deepset_texts)
         }
+        near_frames = {name: frame for name, frame in deepset_frames.items() if "text" in frame.columns}
+        result["deepset_near_duplicate_candidates"] = near_duplicate_overlap(near_frames, "text")
+        combined_deepset = pd.concat([frame for frame in deepset_frames.values() if "text" in frame.columns], ignore_index=True)
+        result["spml_vs_deepset_near_duplicate_candidates"] = near_duplicate_overlap({
+            "spml_user_prompts": pd.DataFrame({"text": spml["User Prompt"]}),
+            "deepset_text": combined_deepset,
+        }, "text")
         if "test" in deepset_frames and "train" in deepset_frames:
             train_texts = set(deepset_frames["train"]["text"].map(normalize))
             test_texts = set(deepset_frames["test"]["text"].map(normalize))
@@ -344,6 +421,26 @@ def audit_stage2(config, errors, warnings):
     splits = read_csv_splits(folder, ["train", "validation", "test"], errors, "Stage 2")
     result["splits"] = {name: summarize_frame(frame) for name, frame in splits.items()}
     result["scenario_group_overlap"] = split_overlap(splits, "scenario_id")
+    split_scenarios = {
+        str(row["scenario_id"]): name
+        for name, frame in splits.items()
+        if "scenario_id" in frame.columns
+        for _, row in frame[["scenario_id"]].dropna().drop_duplicates().iterrows()
+    }
+    external_by_split = defaultdict(list)
+    for record in records:
+        scenario_id = str(record.get("scenario_id"))
+        external_text = record.get("external_content")
+        split_name = split_scenarios.get(scenario_id)
+        if split_name and external_text:
+            external_by_split[split_name].append(external_text)
+    stage2_text_frames = {
+        name: pd.DataFrame({"external_content": values})
+        for name, values in external_by_split.items()
+    }
+    result["external_content_near_duplicate_candidates"] = near_duplicate_overlap(
+        stage2_text_frames, "external_content"
+    )
     if len(splits) == 3:
         total_split_rows = sum(len(frame) for frame in splits.values())
         result["split_row_total"] = total_split_rows
@@ -386,7 +483,7 @@ def main():
     report = {
         "project": "Mini_19",
         "audit_type": "read_only_existing_dataset_audit",
-        "near_duplicate_analysis": "not performed; this report checks exact and normalized duplicates only",
+        "near_duplicate_analysis": "character n-gram cosine candidates are computed where text columns are available; semantic paraphrase detection is not performed",
         "semantic_label_review": "not automated; scenario rationales require human review",
         "raw_datasets": raw_sources,
         "stage1_processed": audit_stage1(raw_sources, errors, warnings),
