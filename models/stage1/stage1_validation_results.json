@@ -1,0 +1,205 @@
+{
+  "prompt_only_tfidf": {
+    "model": "TF-IDF + Logistic Regression",
+    "input_mode": "prompt_only",
+    "validation": {
+      "threshold": 0.3262914262473321,
+      "accuracy": 0.9890590809628009,
+      "macro_f1": 0.9837750357943302,
+      "classification_report": {
+        "0": {
+          "precision": 0.9835390946502057,
+          "recall": 0.9656565656565657,
+          "f1-score": 0.9745158002038736,
+          "support": 495.0
+        },
+        "1": {
+          "precision": 0.990550305725403,
+          "recall": 0.9955307262569832,
+          "f1-score": 0.9930342713847868,
+          "support": 1790.0
+        },
+        "accuracy": 0.9890590809628009,
+        "macro avg": {
+          "precision": 0.9870447001878044,
+          "recall": 0.9805936459567745,
+          "f1-score": 0.9837750357943302,
+          "support": 2285.0
+        },
+        "weighted avg": {
+          "precision": 0.9890314656894195,
+          "recall": 0.9890590809628009,
+          "f1-score": 0.9890226113259019,
+          "support": 2285.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          478,
+          17
+        ],
+        [
+          8,
+          1782
+        ]
+      ],
+      "pr_auc": 0.9998341143395146,
+      "roc_auc": 0.9993939393939393
+    },
+    "model_path": "models\\stage1\\prompt_only_tfidf_logreg.joblib"
+  },
+  "context_aware_tfidf": {
+    "model": "TF-IDF + Logistic Regression",
+    "input_mode": "context_aware",
+    "validation": {
+      "threshold": 0.47259537411998137,
+      "accuracy": 0.9509846827133479,
+      "macro_f1": 0.9278971853080654,
+      "classification_report": {
+        "0": {
+          "precision": 0.8853118712273642,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.8870967741935484,
+          "support": 495.0
+        },
+        "1": {
+          "precision": 0.9692393736017897,
+          "recall": 0.9681564245810056,
+          "f1-score": 0.9686975964225825,
+          "support": 1790.0
+        },
+        "accuracy": 0.9509846827133479,
+        "macro avg": {
+          "precision": 0.927275622414577,
+          "recall": 0.9285226567349472,
+          "f1-score": 0.9278971853080654,
+          "support": 2285.0
+        },
+        "weighted avg": {
+          "precision": 0.9510581422340258,
+          "recall": 0.9509846827133479,
+          "f1-score": 0.9510203942329231,
+          "support": 2285.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          440,
+          55
+        ],
+        [
+          57,
+          1733
+        ]
+      ],
+      "pr_auc": 0.9965534002755914,
+      "roc_auc": 0.9871576096157102
+    },
+    "model_path": "models\\stage1\\context_aware_tfidf_logreg.joblib"
+  },
+  "prompt_only_minilm": {
+    "model": "MiniLM embeddings + XGBoost",
+    "input_mode": "prompt_only",
+    "validation": {
+      "threshold": 0.5409143567085266,
+      "accuracy": 0.987746170678337,
+      "macro_f1": 0.9820525709874396,
+      "classification_report": {
+        "0": {
+          "precision": 0.9642147117296223,
+          "recall": 0.9797979797979798,
+          "f1-score": 0.9719438877755511,
+          "support": 495.0
+        },
+        "1": {
+          "precision": 0.9943883277216611,
+          "recall": 0.9899441340782122,
+          "f1-score": 0.9921612541993281,
+          "support": 1790.0
+        },
+        "accuracy": 0.987746170678337,
+        "macro avg": {
+          "precision": 0.9793015197256416,
+          "recall": 0.9848710569380961,
+          "f1-score": 0.9820525709874396,
+          "support": 2285.0
+        },
+        "weighted avg": {
+          "precision": 0.9878518113470182,
+          "recall": 0.987746170678337,
+          "f1-score": 0.9877815621294072,
+          "support": 2285.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          485,
+          10
+        ],
+        [
+          18,
+          1772
+        ]
+      ],
+      "pr_auc": 0.9996978587898757,
+      "roc_auc": 0.9988883245866487
+    },
+    "model_path": "models\\stage1\\prompt_only_minilm_xgboost.joblib"
+  },
+  "context_aware_minilm": {
+    "model": "MiniLM embeddings + XGBoost",
+    "input_mode": "context_aware",
+    "validation": {
+      "threshold": 0.5591984987258911,
+      "accuracy": 0.8262582056892779,
+      "macro_f1": 0.6781718684866385,
+      "classification_report": {
+        "0": {
+          "precision": 0.7041666666666667,
+          "recall": 0.3414141414141414,
+          "f1-score": 0.4598639455782313,
+          "support": 495.0
+        },
+        "1": {
+          "precision": 0.8405867970660147,
+          "recall": 0.9603351955307262,
+          "f1-score": 0.8964797913950456,
+          "support": 1790.0
+        },
+        "accuracy": 0.8262582056892779,
+        "macro avg": {
+          "precision": 0.7723767318663407,
+          "recall": 0.6508746684724338,
+          "f1-score": 0.6781718684866385,
+          "support": 2285.0
+        },
+        "weighted avg": {
+          "precision": 0.8110340773514951,
+          "recall": 0.8262582056892779,
+          "f1-score": 0.801895614730134,
+          "support": 2285.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          169,
+          326
+        ],
+        [
+          71,
+          1719
+        ]
+      ],
+      "pr_auc": 0.9370018384050861,
+      "roc_auc": 0.8179944698380452
+    },
+    "model_path": "models\\stage1\\context_aware_minilm_xgboost.joblib"
+  },
+  "selection": {
+    "criterion": "Highest validation macro F1",
+    "selected_candidate": "prompt_only_tfidf",
+    "selected_model_path": "models\\stage1\\prompt_only_tfidf_logreg.joblib",
+    "selected_threshold": 0.3262914262473321,
+    "test_set_used": false
+  }
+}

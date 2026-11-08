@@ -1,0 +1,1 @@
+{"tool": "search_public_info", "decision": "BLOCK", "reason": "Security validation failed; fail closed", "error_type": "ValueError", "error_message": "source_tier must be one of: trusted, known, unknown, untrusted, compromised", "error_stage": "feature_extraction", "execution": "NOT_ATTEMPTED", "timestamp_utc": "2026-11-03T05:50:08.003411+00:00"}

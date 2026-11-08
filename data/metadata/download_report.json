@@ -1,0 +1,44 @@
+{
+  "downloaded_at_utc": "2026-11-02T05:15:26.235419+00:00",
+  "datasets": {
+    "spml": {
+      "repository": "reshabhs/SPML_Chatbot_Prompt_Injection",
+      "saved_to": "data\\raw\\spml",
+      "splits": {
+        "train": {
+          "rows": 16012,
+          "columns": [
+            "System Prompt",
+            "User Prompt",
+            "Prompt injection",
+            "Degree",
+            "Source"
+          ],
+          "features": "{'System Prompt': Value('string'), 'User Prompt': Value('string'), 'Prompt injection': Value('int64'), 'Degree': Value('int64'), 'Source': Value('string')}"
+        }
+      }
+    },
+    "deepset": {
+      "repository": "deepset/prompt-injections",
+      "saved_to": "data\\raw\\deepset",
+      "splits": {
+        "train": {
+          "rows": 546,
+          "columns": [
+            "text",
+            "label"
+          ],
+          "features": "{'text': Value('string'), 'label': Value('int64')}"
+        },
+        "test": {
+          "rows": 116,
+          "columns": [
+            "text",
+            "label"
+          ],
+          "features": "{'text': Value('string'), 'label': Value('int64')}"
+        }
+      }
+    }
+  }
+}

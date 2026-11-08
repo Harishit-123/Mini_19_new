@@ -1,0 +1,1 @@
+{"timestamp_utc": "2026-11-03T14:11:44.271342+00:00", "tool": "share_calendar_event", "event": "unknown_tool_attempt", "decision": "BLOCK", "reason": "Tool is not registered in the AgentDojo runtime", "execution": "NOT_ATTEMPTED"}

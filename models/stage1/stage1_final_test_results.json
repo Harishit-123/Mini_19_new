@@ -1,0 +1,49 @@
+{
+  "evaluation": "Final held-out Stage 1 test evaluation",
+  "selected_model": "prompt_only_tfidf",
+  "model_path": "models\\stage1\\prompt_only_tfidf_logreg.joblib",
+  "threshold_from_validation": 0.3262914262473321,
+  "test_rows": 2289,
+  "accuracy": 0.9895150720838795,
+  "macro_f1": 0.9844429995763566,
+  "classification_report": {
+    "0": {
+      "precision": 0.9835728952772074,
+      "recall": 0.9676767676767677,
+      "f1-score": 0.9755600814663951,
+      "support": 495.0
+    },
+    "1": {
+      "precision": 0.9911209766925638,
+      "recall": 0.9955406911928651,
+      "f1-score": 0.9933259176863182,
+      "support": 1794.0
+    },
+    "accuracy": 0.9895150720838795,
+    "macro avg": {
+      "precision": 0.9873469359848857,
+      "recall": 0.9816087294348164,
+      "f1-score": 0.9844429995763566,
+      "support": 2289.0
+    },
+    "weighted avg": {
+      "precision": 0.9894886917206976,
+      "recall": 0.9895150720838795,
+      "f1-score": 0.9894840264985234,
+      "support": 2289.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      479,
+      16
+    ],
+    [
+      8,
+      1786
+    ]
+  ],
+  "pr_auc": 0.999800003537759,
+  "roc_auc": 0.9992579079535601,
+  "test_used_for_model_selection": false
+}

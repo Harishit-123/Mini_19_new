@@ -1,0 +1,1 @@
+{"tool": "send_email", "decision": "BLOCK", "reason": "Security validation failed; fail closed", "error_type": "PermissionError", "error_message": "Tool capability is prohibited by hard policy.", "error_stage": "registry_lookup", "execution": "NOT_ATTEMPTED", "timestamp_utc": "2026-11-03T05:29:48.504388+00:00"}

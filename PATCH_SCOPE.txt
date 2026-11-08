@@ -1,0 +1,5 @@
+This patch replaces agent/tool_registry.py, security/argument_validator.py,
+security/risk_engine.py, and evaluation/agentdojo_runner.py, and adds
+security/agentdojo_schema.py, evaluation/agentdojo_runtime.py plus focused tests.
+Keep existing security/interceptor.py, context_feature_builder.py, stage1_detector.py,
+policy_gateway.py, feature_extractor.py, and all trained model/data artifacts unchanged.

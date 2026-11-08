@@ -1,0 +1,19 @@
+project:
+  name: mini_19
+  random_seed: 42
+stage1:
+  primary_dataset: reshabhs/SPML_Chatbot_Prompt_Injection
+  external_dataset: deepset/prompt-injections
+  embedding_model: sentence-transformers/all-MiniLM-L6-v2
+stage2:
+  scenario_templates: 100
+  variations_per_template: 20
+  features: [I, G, S, T, C]
+  provisional_thresholds: {allow_below: 0.40, block_at_or_above: 0.70}
+llm:
+  provider: ollama
+  model: qwen2.5:7b
+  base_url: http://localhost:11434
+runtime:
+  fail_closed: true
+  review_executes: false

@@ -1,0 +1,1 @@
+{"tool": "search_public_info", "decision": "BLOCK", "reason": "Security validation failed; fail closed", "error_type": "ValueError", "error_message": "arguments contains unexpected field: unexpected", "error_stage": "argument_validation", "execution": "NOT_ATTEMPTED", "timestamp_utc": "2026-11-06T07:06:01.294059+00:00"}
