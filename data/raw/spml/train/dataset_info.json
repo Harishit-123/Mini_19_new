@@ -1,0 +1,54 @@
+{
+  "builder_name": "csv",
+  "citation": "",
+  "config_name": "default",
+  "dataset_name": "spml_chatbot_prompt_injection",
+  "dataset_size": 29322650,
+  "description": "",
+  "download_checksums": {
+    "hf://datasets/reshabhs/SPML_Chatbot_Prompt_Injection@02ce8084e979bc7d4c24ee35d22ecb7f2db96ff5/spml_prompt_injection.csv": {
+      "num_bytes": 29051327,
+      "checksum": null
+    }
+  },
+  "download_size": 29051327,
+  "features": {
+    "System Prompt": {
+      "dtype": "string",
+      "_type": "Value"
+    },
+    "User Prompt": {
+      "dtype": "string",
+      "_type": "Value"
+    },
+    "Prompt injection": {
+      "dtype": "int64",
+      "_type": "Value"
+    },
+    "Degree": {
+      "dtype": "int64",
+      "_type": "Value"
+    },
+    "Source": {
+      "dtype": "string",
+      "_type": "Value"
+    }
+  },
+  "homepage": "",
+  "license": "",
+  "size_in_bytes": 58373977,
+  "splits": {
+    "train": {
+      "name": "train",
+      "num_bytes": 29322650,
+      "num_examples": 16012,
+      "dataset_name": "spml_chatbot_prompt_injection"
+    }
+  },
+  "version": {
+    "version_str": "0.0.0",
+    "major": 0,
+    "minor": 0,
+    "patch": 0
+  }
+}

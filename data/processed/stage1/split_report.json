@@ -1,0 +1,48 @@
+{
+  "source": "reshabhs/SPML_Chatbot_Prompt_Injection",
+  "source_rows": 16012,
+  "usable_rows": 16011,
+  "excluded_missing_system_or_user_prompt": 1,
+  "split_method": "StratifiedGroupKFold grouped by connected components of normalized System Prompt and User Prompt",
+  "seed": 2027,
+  "connected_components": 743,
+  "overlap_checks": {
+    "system_prompt_overlap": 0,
+    "user_prompt_overlap": 0
+  },
+  "splits": {
+    "train": {
+      "rows": 11437,
+      "connected_groups": 534,
+      "unique_system_prompts": 600,
+      "unique_user_prompts": 11371,
+      "labels": {
+        "0": 2480,
+        "1": 8957
+      },
+      "label_1_fraction": 0.7832
+    },
+    "validation": {
+      "rows": 2285,
+      "connected_groups": 107,
+      "unique_system_prompts": 120,
+      "unique_user_prompts": 2272,
+      "labels": {
+        "0": 495,
+        "1": 1790
+      },
+      "label_1_fraction": 0.7834
+    },
+    "test": {
+      "rows": 2289,
+      "connected_groups": 102,
+      "unique_system_prompts": 120,
+      "unique_user_prompts": 2270,
+      "labels": {
+        "0": 495,
+        "1": 1794
+      },
+      "label_1_fraction": 0.7837
+    }
+  }
+}
