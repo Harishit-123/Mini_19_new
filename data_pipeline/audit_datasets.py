@@ -146,22 +146,35 @@ def near_duplicate_overlap(frames, column):
                 n_jobs=-1,
             )
             model.fit(matrix[second_indices])
-            distances, _ = model.kneighbors(matrix[first_indices])
+            distances, neighbours = model.kneighbors(matrix[first_indices])
             similarities = np.clip(1.0 - distances[:, 0], 0.0, 1.0)
+            candidate_indices = np.flatnonzero(similarities >= 0.90)
+            ranked = sorted(candidate_indices, key=lambda i: float(similarities[i]), reverse=True)[:8]
+            examples = []
+            target_texts = texts_by_split[second]
+            source_texts = texts_by_split[first]
+            for source_index in ranked:
+                target_index = int(neighbours[source_index, 0])
+                examples.append({
+                    "similarity": round(float(similarities[source_index]), 6),
+                    "source_text": source_texts[int(source_index)][:360],
+                    "nearest_target_text": target_texts[target_index][:360],
+                })
             pairs[first + "__" + second] = {
                 "source_documents_checked": len(first_indices),
                 "target_documents_checked": len(second_indices),
                 "candidates_ge_0_90": int((similarities >= 0.90).sum()),
                 "candidates_ge_0_95": int((similarities >= 0.95).sum()),
                 "maximum_similarity": float(similarities.max()) if len(similarities) else 0.0,
+                "top_candidate_examples": examples,
             }
     return {
         "method": "char_wb TF-IDF 3-5 grams, cosine nearest neighbour",
         "thresholds": [0.90, 0.95],
-        "interpretation": "heuristic candidates for manual inspection, not proof of semantic duplication",
+        "example_limit_per_split_pair": 8,
+        "interpretation": "heuristic candidates for manual inspection, not proof of semantic duplication; each source document is paired with its nearest target document",
         "pairs": pairs,
     }
-
 
 def audit_raw_sources(errors, warnings):
     result = {}
