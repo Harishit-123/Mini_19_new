@@ -240,7 +240,7 @@ class ExternalContentShadowDetector:
             summary = {
                 "event": "external_content_shadow",
                 "tool": str(tool_name),
-                "mode": "shadow",
+                "mode": mode,
                 "status": "completed",
                 "chunks_scored": len(probabilities),
                 "flagged_chunks": len(flagged),
@@ -260,7 +260,7 @@ class ExternalContentShadowDetector:
             summary = {
                 "event": "external_content_shadow",
                 "tool": str(tool_name),
-                "mode": "shadow",
+                "mode": mode,
                 "status": "error",
                 "error_type": type(exc).__name__,
                 "error": str(exc)[:240],
