@@ -270,6 +270,9 @@ class ExternalContentShadowDetector:
                 self._log(summary)
             except Exception:
                 pass
+
+            return summary
+
     def inspect_pre_llm(self, source, content):
         """Inspect content in the enforcing pre-LLM quarantine path."""
         return self.inspect(
@@ -277,6 +280,3 @@ class ExternalContentShadowDetector:
             content,
             mode="pre_llm_enforcement",
         )
-
-
-            return summary
