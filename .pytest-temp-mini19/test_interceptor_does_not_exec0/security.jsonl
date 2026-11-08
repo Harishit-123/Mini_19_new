@@ -1,1 +1,3 @@
-{"tool": "search_public_info", "decision": "REVIEW", "risk": 0.5, "stage2_probabilities": null, "predicted_class": null, "reason": "Uncertain; execution held", "stage1_injection_score": 0.05, "stage1_threshold": 0.3262914262473321, "stage1_detected": false, "stage1_override": false, "features": {"I": 0.05, "G": 0.5, "S": 0.05, "T": 0.2, "C": 0.05}, "source_tier": "trusted", "execution": "NOT_ATTEMPTED", "timestamp_utc": "2026-11-03T05:29:48.494186+00:00"}
+version https://git-lfs.github.com/spec/v1
+oid sha256:7169eca5c89459205f6ba10d746b556b62e2cb99a28d902869ad4eab1fb8bda0
+size 461

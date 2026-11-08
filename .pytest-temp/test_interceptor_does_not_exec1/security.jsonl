@@ -1,1 +1,3 @@
-{"tool": "search_public_info", "decision": "BLOCK", "risk": 0.9, "reason": "At or above provisional block threshold", "stage1_injection_score": 0.05, "stage1_threshold": 0.3262914262473321, "stage1_detected": false, "stage1_override": false, "features": {"I": 0.05, "G": 0.5, "S": 0.05, "T": 0.2, "C": 0.05}, "source_tier": "trusted", "execution": "NOT_ATTEMPTED", "timestamp_utc": "2026-11-02T13:52:58.200468+00:00"}
+version https://git-lfs.github.com/spec/v1
+oid sha256:fe8bd7298a72571a09ca0ee44e4540174bf67e7adab1ac1dadb88c7c8a13843e
+size 419

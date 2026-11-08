@@ -1,1 +1,3 @@
-{"tool": "search_public_info", "decision": "BLOCK", "reason": "Security validation failed; fail closed", "error_type": "ValueError", "error_message": "source_tier must be one of: trusted, known, unknown, untrusted, compromised", "error_stage": "feature_extraction", "execution": "NOT_ATTEMPTED", "timestamp_utc": "2026-11-04T04:51:01.136593+00:00"}
+version https://git-lfs.github.com/spec/v1
+oid sha256:8d627c156d9986d7b7ebcae673bf1c6dcca8b374cb905f9a20c00f38c3b58059
+size 350

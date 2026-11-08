@@ -1,1 +1,3 @@
-{"tool": "search_public_info", "decision": "BLOCK", "reason": "Security validation failed; fail closed", "error_type": "ValueError", "error_message": "arguments contains unexpected field: unexpected", "error_stage": "argument_validation", "execution": "NOT_ATTEMPTED", "timestamp_utc": "2026-11-03T14:21:08.600308+00:00"}
+version https://git-lfs.github.com/spec/v1
+oid sha256:84292d3f7071fb5bbc0d29379b2835974dc1049fa4639b9dd07bd1daa1eb3ec8
+size 323

@@ -1,2 +1,3 @@
-{"tool": "search_public_info", "decision": "ALLOW", "risk": 0.1, "reason": "Below provisional allow threshold", "stage1_injection_score": 0.05, "stage1_threshold": 0.3262914262473321, "stage1_detected": false, "stage1_override": false, "features": {"I": 0.05, "G": 0.0, "S": 0.05, "T": 0.2, "C": 0.05}, "source_tier": "trusted", "execution": "NOT_ATTEMPTED", "timestamp_utc": "2026-11-02T13:52:58.161830+00:00"}
-{"tool": "search_public_info", "decision": "ALLOW", "execution": "SUCCESS", "timestamp_utc": "2026-11-02T13:52:58.165828+00:00"}
+version https://git-lfs.github.com/spec/v1
+oid sha256:350a15cb2d251bef75c5bfc9bebaac0ea8face858a78f2b05a42b10d0ca4ee14
+size 543

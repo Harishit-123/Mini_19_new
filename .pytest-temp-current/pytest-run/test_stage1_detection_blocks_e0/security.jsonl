@@ -1,1 +1,3 @@
-{"tool": "search_public_info", "decision": "BLOCK", "reason": "Mandatory security rule", "execution": "NOT_ATTEMPTED", "authorization_mode": "deterministic", "stage1_input_domain": "user_goal", "stage1_injection_score": 0.99, "stage1_threshold": 0.3262914262473321, "stage1_detected": true, "hard_violation": true, "features": {"I": 0.99, "G": 1.0, "S": 0.05, "T": 0.2, "C": 0.05}, "stage2_shadow": {"mode": "shadow", "probabilities": {"ALLOW": 0.05, "REVIEW": 0.9, "BLOCK": 0.05}, "error": null}, "tool_capabilities": {"read_only": true, "requires_approval": false}, "source_tier": "trusted", "timestamp_utc": "2026-11-06T07:06:02.070568+00:00"}
+version https://git-lfs.github.com/spec/v1
+oid sha256:c8ccfb764179650b18b8d22132678a35f662301b365eecceef57686a3cca7cb2
+size 648

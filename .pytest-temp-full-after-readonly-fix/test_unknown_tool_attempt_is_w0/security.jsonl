@@ -1,1 +1,3 @@
-{"timestamp_utc": "2026-11-03T14:11:44.271342+00:00", "tool": "share_calendar_event", "event": "unknown_tool_attempt", "decision": "BLOCK", "reason": "Tool is not registered in the AgentDojo runtime", "execution": "NOT_ATTEMPTED"}
+version https://git-lfs.github.com/spec/v1
+oid sha256:40d981845abeef6c5c33d26590366689098d188f6102efab16b3cd8540c9bf19
+size 232
