@@ -35,7 +35,10 @@ jobs:
           cache: "pip"
 
       - name: Install audit dependencies
-        run: python -m pip install --upgrade pip pandas "datasets>=2.19" pyyaml
+        run: python -m pip install --upgrade pip pandas "datasets>=2.19" pyyaml pytest
+
+      - name: Test Stage 2 label validator
+        run: python -m pytest tests/test_validate_data.py -q
 
       - name: Audit existing datasets without modifying them
         run: python data_pipeline/audit_datasets.py --output artifacts/dataset_audit_report.json --fail-on-errors
