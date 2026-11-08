@@ -1,0 +1,382 @@
+"""Read-only audit of the existing Mini_19 datasets.
+
+The audit never modifies source datasets or trains models. It writes a JSON report.
+"""
+import argparse
+import json
+import math
+import re
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import pandas as pd
+from datasets import DatasetDict, load_from_disk
+
+ROOT = Path(__file__).resolve().parents[1]
+STAGE2_LABELS = {0: "ALLOW", 1: "REVIEW", 2: "BLOCK"}
+STAGE2_FEATURES = ["I", "G", "S", "T", "C"]
+
+
+def normalize(value):
+    if value is None or (isinstance(value, float) and math.isnan(value)):
+        return ""
+    return re.sub(r"\\s+", " ", str(value)).strip().lower()
+
+
+def load_saved_dataset(path):
+    saved = load_from_disk(str(path))
+    if isinstance(saved, DatasetDict):
+        return {name: split.to_pandas() for name, split in saved.items()}
+    return {"data": saved.to_pandas()}
+
+
+def summarize_frame(frame):
+    result = {
+        "rows": int(len(frame)),
+        "columns": list(frame.columns),
+        "nulls_by_column": {
+            str(column): int(count)
+            for column, count in frame.isna().sum().items()
+        },
+        "exact_duplicate_rows_including_all_copies": int(
+            frame.duplicated(keep=False).sum()
+        ),
+    }
+    if "label" in frame.columns:
+        result["label_counts"] = {
+            str(key): int(value)
+            for key, value in frame["label"].value_counts(dropna=False).items()
+        }
+    return result
+
+
+def split_overlap(frames, column):
+    available = {
+        name: set(frame[column].map(normalize))
+        for name, frame in frames.items()
+        if column in frame.columns
+    }
+    pairs = {}
+    names = list(available)
+    for index, first in enumerate(names):
+        for second in names[index + 1:]:
+            common = available[first] & available[second]
+            pairs[first + "__" + second] = {
+                "overlapping_unique_values": len(common)
+            }
+    return pairs
+
+
+def normalized_duplicate_rows(frame, column):
+    if column not in frame.columns:
+        return None
+    values = frame[column].map(normalize)
+    return int(values.duplicated(keep=False).sum())
+
+
+def read_csv_splits(folder, names, errors, label):
+    result = {}
+    for name in names:
+        path = folder / (name + ".csv")
+        if not path.exists():
+            errors.append(label + ": missing file " + str(path.relative_to(ROOT)))
+            continue
+        try:
+            # Fail clearly if a Git LFS pointer was not hydrated.
+            with path.open("rb") as handle:
+                prefix = handle.read(100)
+            if prefix.startswith(b"version https://git-lfs.github.com/spec/v1"):
+                errors.append(label + ": Git LFS pointer was not hydrated for " + str(path.relative_to(ROOT)))
+                continue
+            result[name] = pd.read_csv(path)
+        except Exception as exc:
+            errors.append(label + ": cannot read " + str(path.relative_to(ROOT)) + ": " + repr(exc))
+    return result
+
+
+def audit_raw_sources(errors, warnings):
+    result = {}
+    raw_root = ROOT / "data" / "raw"
+    for source in ("spml", "deepset"):
+        path = raw_root / source
+        try:
+            splits = load_saved_dataset(path)
+            result[source] = {
+                name: summarize_frame(frame)
+                for name, frame in splits.items()
+            }
+        except Exception as exc:
+            errors.append("raw " + source + " dataset could not be loaded: " + repr(exc))
+            continue
+
+        info_path = path / "train" / "dataset_info.json"
+        if info_path.exists():
+            try:
+                info = json.loads(info_path.read_text(encoding="utf-8"))
+                license_value = info.get("license") or info.get("config_name")
+                result[source]["license_metadata"] = {
+                    "license": info.get("license"),
+                    "citation_present": bool(info.get("citation")),
+                    "homepage": info.get("homepage"),
+                    "license_field_present": bool(info.get("license")),
+                }
+                if not info.get("license"):
+                    warnings.append("raw " + source + " dataset has no license value in saved dataset_info.json")
+            except Exception as exc:
+                warnings.append("could not parse license metadata for " + source + ": " + repr(exc))
+        else:
+            warnings.append("no saved dataset_info.json found for " + source)
+    return result
+
+
+def audit_stage1(raw_sources, errors, warnings):
+    folder = ROOT / "data" / "processed" / "stage1"
+    splits = read_csv_splits(folder, ["train", "validation", "test"], errors, "Stage 1")
+    result = {
+        "splits": {name: summarize_frame(frame) for name, frame in splits.items()},
+        "normalized_duplicate_rows_within_split": {},
+        "cross_split_overlap": {},
+    }
+    if len(splits) == 3:
+        for column in ("system_group", "user_norm", "component_group", "context_text"):
+            result["cross_split_overlap"][column] = split_overlap(splits, column)
+        for name, frame in splits.items():
+            result["normalized_duplicate_rows_within_split"][name] = {
+                column: normalized_duplicate_rows(frame, column)
+                for column in ("system_group", "user_norm", "context_text")
+            }
+            if "label" in frame.columns:
+                labels = set(pd.to_numeric(frame["label"], errors="coerce").dropna().astype(int))
+                if not labels.issubset({0, 1}):
+                    errors.append("Stage 1 " + name + " split contains labels outside {0,1}")
+                if len(labels) != 2:
+                    warnings.append("Stage 1 " + name + " split does not contain both binary labels")
+
+        for column, pair_results in result["cross_split_overlap"].items():
+            for pair, overlap in pair_results.items():
+                if overlap["overlapping_unique_values"]:
+                    errors.append("Stage 1 cross-split leakage in " + column + " for " + pair)
+
+    raw_spml = raw_sources.get("spml", {}).get("train")
+    if raw_spml and raw_spml.get("rows") is not None:
+        processed_total = sum(len(frame) for frame in splits.values())
+        raw_count = raw_spml["rows"]
+        result["raw_vs_processed"] = {
+            "raw_rows": raw_count,
+            "processed_split_rows": processed_total,
+            "difference": raw_count - processed_total,
+        }
+        if raw_count < processed_total:
+            errors.append("Stage 1 processed split rows exceed raw SPML row count")
+    return result
+
+
+def audit_cross_source_overlap(errors):
+    result = {}
+    try:
+        spml = load_from_disk(str(ROOT / "data" / "raw" / "spml"))["train"].to_pandas()
+        deepset = load_from_disk(str(ROOT / "data" / "raw" / "deepset"))
+        deepset_frames = {
+            name: frame.to_pandas() for name, frame in deepset.items()
+        } if isinstance(deepset, DatasetDict) else {"data": deepset.to_pandas()}
+        spml_users = set(spml["User Prompt"].map(normalize))
+        deepset_texts = set()
+        for frame in deepset_frames.values():
+            if "text" in frame.columns:
+                deepset_texts.update(frame["text"].map(normalize))
+        result["spml_user_prompt_vs_deepset_text"] = {
+            "overlapping_unique_normalized_texts": len(spml_users & deepset_texts)
+        }
+        if "test" in deepset_frames and "train" in deepset_frames:
+            train_texts = set(deepset_frames["train"]["text"].map(normalize))
+            test_texts = set(deepset_frames["test"]["text"].map(normalize))
+            result["deepset_train_vs_test"] = {
+                "overlapping_unique_normalized_texts": len(train_texts & test_texts)
+            }
+            if train_texts & test_texts:
+                errors.append("Deepset raw train/test have normalized text overlap")
+    except Exception as exc:
+        errors.append("Cross-source overlap audit failed: " + repr(exc))
+    return result
+
+
+def read_jsonl(path, errors):
+    if not path.exists():
+        errors.append("Stage 2 synthetic JSONL is missing: " + str(path.relative_to(ROOT)))
+        return []
+    records = []
+    with path.open(encoding="utf-8") as handle:
+        for line_number, line in enumerate(handle, 1):
+            if not line.strip():
+                continue
+            try:
+                records.append(json.loads(line))
+            except Exception as exc:
+                errors.append("Stage 2 JSONL invalid JSON at line " + str(line_number) + ": " + repr(exc))
+    return records
+
+
+def audit_stage2(config, errors, warnings):
+    path = ROOT / "data" / "synthetic" / "context_actions.jsonl"
+    records = read_jsonl(path, errors)
+    label_counts = Counter()
+    scenario_labels = defaultdict(set)
+    scenario_variations = Counter()
+    feature_rows = []
+    invalid_feature_records = 0
+    invalid_label_records = 0
+    missing_identity_records = 0
+    exact_records = Counter()
+
+    for record in records:
+        label = record.get("label")
+        label_counts[str(label)] += 1
+        scenario_id = record.get("scenario_id")
+        variation_id = record.get("variation_id")
+        if not scenario_id or variation_id is None:
+            missing_identity_records += 1
+        else:
+            scenario_variations[str(scenario_id)] += 1
+            scenario_labels[str(scenario_id)].add(label)
+
+        if type(label) is not int or label not in STAGE2_LABELS:
+            invalid_label_records += 1
+        features = record.get("features")
+        if not isinstance(features, dict) or set(features) != set(STAGE2_FEATURES):
+            invalid_feature_records += 1
+            continue
+        row = {}
+        valid = True
+        for feature in STAGE2_FEATURES:
+            try:
+                value = float(features[feature])
+                if not math.isfinite(value) or value < 0 or value > 1:
+                    valid = False
+                row[feature] = value
+            except (TypeError, ValueError):
+                valid = False
+        if not valid:
+            invalid_feature_records += 1
+        else:
+            feature_rows.append(row)
+        exact_records[json.dumps(record, sort_keys=True, ensure_ascii=False)] += 1
+
+    scenario_label_conflicts = {
+        key: sorted(str(value) for value in values)
+        for key, values in scenario_labels.items() if len(values) > 1
+    }
+    duplicate_record_rows = sum(count for count in exact_records.values() if count > 1)
+
+    result = {
+        "rows": len(records),
+        "label_counts": dict(label_counts),
+        "scenario_groups": len(scenario_variations),
+        "variation_counts": {
+            "min": min(scenario_variations.values()) if scenario_variations else None,
+            "max": max(scenario_variations.values()) if scenario_variations else None,
+            "distinct_counts": sorted(set(scenario_variations.values())),
+        },
+        "scenario_label_conflict_count": len(scenario_label_conflicts),
+        "duplicate_record_rows_including_all_copies": duplicate_record_rows,
+        "invalid_label_records": invalid_label_records,
+        "invalid_feature_records": invalid_feature_records,
+        "missing_scenario_or_variation_ids": missing_identity_records,
+        "feature_summary": {},
+    }
+    if feature_rows:
+        feature_frame = pd.DataFrame(feature_rows)
+        result["feature_summary"] = {
+            feature: {
+                "min": float(feature_frame[feature].min()),
+                "max": float(feature_frame[feature].max()),
+                "mean": float(feature_frame[feature].mean()),
+            }
+            for feature in STAGE2_FEATURES
+        }
+
+    if invalid_label_records:
+        errors.append("Stage 2 synthetic data has " + str(invalid_label_records) + " invalid labels")
+    if invalid_feature_records:
+        errors.append("Stage 2 synthetic data has " + str(invalid_feature_records) + " invalid feature records")
+    if missing_identity_records:
+        errors.append("Stage 2 synthetic data has missing scenario_id or variation_id values")
+    if scenario_label_conflicts:
+        errors.append("Stage 2 scenario groups contain mixed policy labels")
+    if duplicate_record_rows:
+        warnings.append("Stage 2 JSONL contains exact duplicate records")
+
+    expected_templates = config.get("stage2", {}).get("scenario_templates")
+    expected_variations = config.get("stage2", {}).get("variations_per_template")
+    if expected_templates is not None and expected_templates != result["scenario_groups"]:
+        errors.append("Stage 2 config template count does not match observed scenario groups")
+    if expected_variations is not None and result["variation_counts"]["distinct_counts"] != [expected_variations]:
+        errors.append("Stage 2 scenario variation counts do not match project config")
+
+    folder = ROOT / "data" / "processed" / "stage2"
+    splits = read_csv_splits(folder, ["train", "validation", "test"], errors, "Stage 2")
+    result["splits"] = {name: summarize_frame(frame) for name, frame in splits.items()}
+    result["scenario_group_overlap"] = split_overlap(splits, "scenario_id")
+    if len(splits) == 3:
+        total_split_rows = sum(len(frame) for frame in splits.values())
+        result["split_row_total"] = total_split_rows
+        if total_split_rows != len(records):
+            errors.append("Stage 2 processed split rows do not sum to synthetic JSONL row count")
+        for pair, overlap in result["scenario_group_overlap"].items():
+            if overlap["overlapping_unique_values"]:
+                errors.append("Stage 2 scenario_id leakage across splits: " + pair)
+        for name, frame in splits.items():
+            if "label" in frame.columns:
+                labels = set(pd.to_numeric(frame["label"], errors="coerce").dropna().astype(int))
+                if labels != {0, 1, 2}:
+                    errors.append("Stage 2 " + name + " split does not contain exactly labels {0,1,2}")
+            for feature in STAGE2_FEATURES:
+                if feature in frame.columns:
+                    values = pd.to_numeric(frame[feature], errors="coerce")
+                    invalid = (~values.notna()) | (values < 0) | (values > 1)
+                    if int(invalid.sum()):
+                        errors.append("Stage 2 " + name + " split has invalid " + feature + " feature values")
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Read-only Mini_19 dataset audit")
+    parser.add_argument("--output", default="artifacts/dataset_audit_report.json")
+    parser.add_argument("--fail-on-errors", action="store_true")
+    args = parser.parse_args()
+
+    errors = []
+    warnings = []
+    config_path = ROOT / "configs" / "project.yaml"
+    try:
+        import yaml
+        config = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+    except Exception as exc:
+        errors.append("Could not load project.yaml: " + repr(exc))
+        config = {}
+
+    raw_sources = audit_raw_sources(errors, warnings)
+    report = {
+        "project": "Mini_19",
+        "audit_type": "read_only_existing_dataset_audit",
+        "near_duplicate_analysis": "not performed; this report checks exact and normalized duplicates only",
+        "semantic_label_review": "not automated; scenario rationales require human review",
+        "raw_datasets": raw_sources,
+        "stage1_processed": audit_stage1(raw_sources, errors, warnings),
+        "cross_source_overlap": audit_cross_source_overlap(errors),
+        "stage2": audit_stage2(config, errors, warnings),
+        "errors": errors,
+        "warnings": warnings,
+        "status": "FAIL" if errors else ("WARNINGS" if warnings else "PASS"),
+    }
+
+    output = ROOT / args.output
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    print("Audit report saved to: " + str(output))
+    if args.fail_on_errors and errors:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
