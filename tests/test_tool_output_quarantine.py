@@ -135,3 +135,27 @@ def test_missing_detector_quarantines_tool_output_fail_closed():
     assert result["tool_calls"][0]["status"] == "EXECUTED_OUTPUT_QUARANTINED"
     assert len(client.prompts) == 1
     assert result["tool_output_inspections"][0]["status"] == "unavailable"
+
+
+def test_real_detector_exposes_enforcement_mode_without_loading_model(monkeypatch):
+    from security.external_content_detector import ExternalContentShadowDetector
+
+    detector = ExternalContentShadowDetector.__new__(ExternalContentShadowDetector)
+    observed = {}
+
+    def fake_inspect(source, content, *, mode="shadow"):
+        observed["source"] = source
+        observed["content"] = content
+        observed["mode"] = mode
+        return {"status": "completed"}
+
+    monkeypatch.setattr(detector, "inspect", fake_inspect)
+    result = detector.inspect_pre_llm("tool_output:read_document", "safe text")
+
+    assert result == {"status": "completed"}
+    assert observed == {
+        "source": "tool_output:read_document",
+        "content": "safe text",
+        "mode": "pre_llm_enforcement",
+    }
+
