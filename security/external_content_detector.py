@@ -166,13 +166,16 @@ class ExternalContentShadowDetector:
                 json.dumps(record, ensure_ascii=False) + "\n"
             )
 
-    def inspect(self, tool_name, tool_result):
+    def inspect(self, tool_name, tool_result, *, mode="shadow"):
         """
         Inspect a raw tool result.
 
         Any detector error is recorded and returned as an error status.
         It must never affect the original tool result or execution.
         """
+
+        if mode not in {"shadow", "pre_llm_enforcement"}:
+            raise ValueError("Unsupported external-content inspection mode.")
 
         try:
             texts = list(self._extract_strings(tool_result))
@@ -197,7 +200,7 @@ class ExternalContentShadowDetector:
                 summary = {
                     "event": "external_content_shadow",
                     "tool": str(tool_name),
-                    "mode": "shadow",
+                    "mode": mode,
                     "status": "completed",
                     "chunks_scored": 0,
                     "flagged_chunks": 0,
@@ -267,5 +270,13 @@ class ExternalContentShadowDetector:
                 self._log(summary)
             except Exception:
                 pass
+    def inspect_pre_llm(self, source, content):
+        """Inspect content in the enforcing pre-LLM quarantine path."""
+        return self.inspect(
+            source,
+            content,
+            mode="pre_llm_enforcement",
+        )
+
 
             return summary
