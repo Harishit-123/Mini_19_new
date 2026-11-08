@@ -1,11 +1,25 @@
+# Python environment and cache
 .venv/
+venv/
 __pycache__/
 *.py[cod]
-.env
 .pytest_cache/
-data/raw/*
-data/processed/*
-data/synthetic/*
-models/**/*.joblib
-logs/*.jsonl
-!.gitkeep
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Frontend dependencies and build
+node_modules/
+dist/
+build/
+
+# Keep datasets and model artifacts tracked
+# Do not add data/ or models/ exclusions here.
