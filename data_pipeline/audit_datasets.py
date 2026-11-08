@@ -100,11 +100,15 @@ def read_csv_splits(folder, names, errors, label):
 
 def near_duplicate_overlap(frames, column):
     """Find cross-split character n-gram similarity candidates; not semantic proof."""
-    texts_by_split = {
-        name: [normalize(value) for value in frame[column].tolist() if normalize(value)]
-        for name, frame in frames.items()
-        if column in frame.columns
-    }
+    texts_by_split = {}
+    labels_by_split = {}
+    for name, frame in frames.items():
+        if column not in frame.columns:
+            continue
+        keep = [index for index, value in enumerate(frame[column].tolist()) if normalize(value)]
+        texts_by_split[name] = [normalize(frame.iloc[index][column]) for index in keep]
+        if "label" in frame.columns:
+            labels_by_split[name] = [frame.iloc[index]["label"] for index in keep]
     names = list(texts_by_split)
     all_texts = [text for name in names for text in texts_by_split[name]]
     offsets = {}
@@ -151,16 +155,42 @@ def near_duplicate_overlap(frames, column):
             candidate_indices = np.flatnonzero(similarities >= 0.90)
             ranked = sorted(candidate_indices, key=lambda i: float(similarities[i]), reverse=True)[:8]
             examples = []
+            candidate_label_pairs = []
             target_texts = texts_by_split[second]
             source_texts = texts_by_split[first]
+            for source_index in candidate_indices:
+                target_index = int(neighbours[source_index, 0])
+                if first in labels_by_split and second in labels_by_split:
+                    candidate_label_pairs.append((
+                        labels_by_split[first][int(source_index)],
+                        labels_by_split[second][target_index],
+                    ))
             for source_index in ranked:
                 target_index = int(neighbours[source_index, 0])
-                examples.append({
+                sample = {
                     "similarity": round(float(similarities[source_index]), 6),
                     "source_text": source_texts[int(source_index)][:360],
                     "nearest_target_text": target_texts[target_index][:360],
-                })
+                }
+                if first in labels_by_split and second in labels_by_split:
+                    sample["source_label"] = int(labels_by_split[first][int(source_index)])
+                    sample["target_label"] = int(labels_by_split[second][target_index])
+                    sample["labels_match"] = sample["source_label"] == sample["target_label"]
+                examples.append(sample)
+            label_diagnostics = {}
+            if candidate_label_pairs:
+                comparable = [
+                    (int(left), int(right))
+                    for left, right in candidate_label_pairs
+                    if pd.notna(left) and pd.notna(right)
+                ]
+                label_diagnostics = {
+                    "candidate_pairs_with_labels": len(comparable),
+                    "candidate_pairs_same_label": sum(left == right for left, right in comparable),
+                    "candidate_pairs_different_label": sum(left != right for left, right in comparable),
+                }
             pairs[first + "__" + second] = {
+                **label_diagnostics,
                 "source_documents_checked": len(first_indices),
                 "target_documents_checked": len(second_indices),
                 "candidates_ge_0_90": int((similarities >= 0.90).sum()),
@@ -447,8 +477,18 @@ def audit_stage2(config, errors, warnings):
         split_name = split_scenarios.get(scenario_id)
         if split_name and external_text:
             external_by_split[split_name].append(external_text)
+    stage2_label_by_scenario = {
+        str(row["scenario_id"]): int(row["label"])
+        for _, frame in splits.items()
+        if "scenario_id" in frame.columns and "label" in frame.columns
+        for _, row in frame[["scenario_id", "label"]].dropna().drop_duplicates().iterrows()
+    }
     stage2_text_frames = {
-        name: pd.DataFrame({"external_content": values})
+        name: pd.DataFrame({
+            "external_content": values,
+            "label": [stage2_label_by_scenario.get(str(record.get("scenario_id"))) for record in records
+                      if split_scenarios.get(str(record.get("scenario_id"))) == name and record.get("external_content")],
+        })
         for name, values in external_by_split.items()
     }
     result["external_content_near_duplicate_candidates"] = near_duplicate_overlap(
