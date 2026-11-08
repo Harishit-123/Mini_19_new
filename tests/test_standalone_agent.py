@@ -15,12 +15,24 @@ class FakeClient:
         return self.outputs.pop(0)
 
 
+class AlwaysCleanDetector:
+    def inspect(self, tool_name, content):
+        return {
+            "status": "completed",
+            "chunks_scored": 1,
+            "flagged_chunks": 0,
+            "max_injection_score": 0.01,
+            "threshold": 0.5,
+        }
+
+
 class FakeInterceptor:
-    def __init__(self, registry, result="ok", error=None):
+    def __init__(self, registry, result="ok", error=None, detector=None):
         self.registry = registry
         self.result = result
         self.error = error
         self.calls = []
+        self.external_content_detector = detector or AlwaysCleanDetector()
 
     def execute(self, tool_name, arguments, **kwargs):
         self.calls.append((tool_name, arguments, kwargs))
