@@ -162,6 +162,7 @@ class SecurityInterceptor:
         proposed_action=None,
         source_tier="unknown",
         hard_violation=False,
+        skip_external_content_shadow=False,
     ):
         """Execute a tool only after deterministic authorization."""
 
@@ -200,6 +201,11 @@ class SecurityInterceptor:
             if not isinstance(hard_violation, bool):
                 raise TypeError(
                     "hard_violation must be boolean"
+                )
+
+            if not isinstance(skip_external_content_shadow, bool):
+                raise TypeError(
+                    "skip_external_content_shadow must be boolean"
                 )
 
             # 4. Validate tool arguments before inference or execution.
@@ -321,8 +327,15 @@ class SecurityInterceptor:
             # This detector never blocks execution and never
             # modifies the original tool result.
             external_detector_status = "unavailable"
+            external_detector_mode = "shadow"
 
-            if self.external_content_detector is not None:
+            if skip_external_content_shadow:
+                # The Agent performs the same detector check as an enforcing
+                # pre-LLM gate before adding this result to observation history.
+                external_detector_status = "deferred_to_agent_pre_llm_gate"
+                external_detector_mode = "pre_llm_enforcement"
+
+            elif self.external_content_detector is not None:
                 try:
                     shadow_result = (
                         self.external_content_detector.inspect(
@@ -339,7 +352,8 @@ class SecurityInterceptor:
                         external_detector_status = "unknown"
 
                 except Exception as exc:
-                    # Detector failures must not affect tool execution.
+                    # Detector failures must not affect tool execution in
+                    # the legacy shadow-only path.
                     external_detector_status = "error"
 
                     self.external_content_detector_error = (
@@ -355,7 +369,7 @@ class SecurityInterceptor:
                 "decision": "ALLOW",
                 "execution": "SUCCESS",
                 "external_content_detector": {
-                    "mode": "shadow",
+                    "mode": external_detector_mode,
                     "status": external_detector_status,
                 },
             })
