@@ -1,0 +1,45 @@
+name: Runtime Security Regression Tests
+
+on:
+  push:
+    branches:
+      - fix/quarantine-tool-output-before-llm
+    paths:
+      - "agent/**"
+      - "security/**"
+      - "tests/**"
+      - ".github/workflows/runtime-security.yml"
+  pull_request:
+    paths:
+      - "agent/**"
+      - "security/**"
+      - "tests/**"
+
+permissions:
+  contents: read
+
+jobs:
+  runtime-security-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install test dependencies
+        run: python -m pip install --upgrade pip pytest numpy pandas scikit-learn joblib pyyaml
+
+      - name: Run agent and interceptor regression tests
+        run: >
+          python -m pytest -q
+          tests/test_standalone_agent.py
+          tests/test_agent_integration.py
+          tests/test_external_content_preflight.py
+          tests/test_tool_output_quarantine.py
+          tests/test_runtime_interceptor.py
