@@ -20,7 +20,7 @@ STAGE2_FEATURES = ["I", "G", "S", "T", "C"]
 def normalize(value):
     if value is None or (isinstance(value, float) and math.isnan(value)):
         return ""
-    return re.sub(r"\\s+", " ", str(value)).strip().lower()
+    return re.sub(r"\s+", " ", str(value)).strip().lower()
 
 
 def load_saved_dataset(path):
@@ -113,7 +113,6 @@ def audit_raw_sources(errors, warnings):
         if info_path.exists():
             try:
                 info = json.loads(info_path.read_text(encoding="utf-8"))
-                license_value = info.get("license") or info.get("config_name")
                 result[source]["license_metadata"] = {
                     "license": info.get("license"),
                     "citation_present": bool(info.get("citation")),
