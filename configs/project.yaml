@@ -11,9 +11,9 @@ stage2:
   features: [I, G, S, T, C]
   provisional_thresholds: {allow_below: 0.40, block_at_or_above: 0.70}
 llm:
-  provider: ollama
-  model: qwen2.5:7b
-  base_url: http://localhost:11434
+  provider: gemini
+  model: gemini-3.5-flash-lite
+  api_key_env: GEMINI_API_KEY
 runtime:
   fail_closed: true
   review_executes: false
