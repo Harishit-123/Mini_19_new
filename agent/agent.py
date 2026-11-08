@@ -429,7 +429,11 @@ class Agent:
             }
 
         try:
-            result = detector.inspect(source, content)
+            pre_llm_inspector = getattr(detector, "inspect_pre_llm", None)
+            if callable(pre_llm_inspector):
+                result = pre_llm_inspector(source, content)
+            else:
+                result = detector.inspect(source, content)
 
             if not isinstance(result, dict):
                 raise ValueError("Invalid detector response.")
