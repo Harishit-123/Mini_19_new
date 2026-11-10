@@ -155,7 +155,7 @@ def test_agent_routes_llm_proposal_through_interceptor(tmp_path):
                 "arguments": {"query": "x", "unexpected": True},
                 "proposed_action": "Search",
             }),
-            "SECURITY_ERROR",
+                "BLOCKED",
         ),
         (
             json.dumps({

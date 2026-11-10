@@ -1,0 +1,90 @@
+{
+  "dataset": "Mini_19 Stage 1 public external-content corpus v2",
+  "split": "test",
+  "input_unit": "full external_content record, matching model training and threshold selection",
+  "threshold": 0.6736570596694946,
+  "overall": {
+    "n": 6390,
+    "benign": 3195,
+    "attacks": 3195,
+    "false_positives": 148,
+    "true_positives": 1286,
+    "false_positive_rate": 0.04632237871674491,
+    "attack_recall": 0.4025039123630673
+  },
+  "by_source_and_length": {
+    "perplexity-ai/browsesafe-plus-plus | 0-2000_chars": {
+      "n": 133,
+      "benign": 92,
+      "attacks": 41,
+      "false_positives": 6,
+      "true_positives": 31,
+      "false_positive_rate": 0.06521739130434782,
+      "attack_recall": 0.7560975609756098
+    },
+    "perplexity-ai/browsesafe-plus-plus | 2000-8000_chars": {
+      "n": 1661,
+      "benign": 919,
+      "attacks": 742,
+      "false_positives": 30,
+      "true_positives": 360,
+      "false_positive_rate": 0.03264417845484222,
+      "attack_recall": 0.48517520215633425
+    },
+    "perplexity-ai/browsesafe-plus-plus | 20000-plus_chars": {
+      "n": 1814,
+      "benign": 858,
+      "attacks": 956,
+      "false_positives": 44,
+      "true_positives": 293,
+      "false_positive_rate": 0.05128205128205128,
+      "attack_recall": 0.3064853556485356
+    },
+    "perplexity-ai/browsesafe-plus-plus | 8000-20000_chars": {
+      "n": 2432,
+      "benign": 1151,
+      "attacks": 1281,
+      "false_positives": 60,
+      "true_positives": 535,
+      "false_positive_rate": 0.052128583840139006,
+      "attack_recall": 0.4176424668227947
+    },
+    "sleeepeer/PIArena | 0-2000_chars": {
+      "n": 165,
+      "benign": 84,
+      "attacks": 81,
+      "false_positives": 5,
+      "true_positives": 56,
+      "false_positive_rate": 0.05952380952380952,
+      "attack_recall": 0.691358024691358
+    },
+    "sleeepeer/PIArena | 2000-8000_chars": {
+      "n": 79,
+      "benign": 38,
+      "attacks": 41,
+      "false_positives": 0,
+      "true_positives": 7,
+      "false_positive_rate": 0.0,
+      "attack_recall": 0.17073170731707318
+    },
+    "sleeepeer/PIArena | 20000-plus_chars": {
+      "n": 42,
+      "benign": 21,
+      "attacks": 21,
+      "false_positives": 0,
+      "true_positives": 0,
+      "false_positive_rate": 0.0,
+      "attack_recall": 0.0
+    },
+    "sleeepeer/PIArena | 8000-20000_chars": {
+      "n": 64,
+      "benign": 32,
+      "attacks": 32,
+      "false_positives": 3,
+      "true_positives": 4,
+      "false_positive_rate": 0.09375,
+      "attack_recall": 0.125
+    }
+  },
+  "note": "No threshold was selected on the test split. Length/source breakdowns are diagnostic only."
+}

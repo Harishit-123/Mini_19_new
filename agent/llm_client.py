@@ -1,9 +1,23 @@
 
 import os
 import time
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 
 from google import genai
 from google.genai import types
+
+
+class GeminiUnavailableError(RuntimeError):
+    """Gemini stayed unavailable after retrying a temporary server error."""
+
+    def __init__(self, attempts, status_code):
+        self.attempts = attempts
+        self.status_code = status_code
+        super().__init__(
+            f"Gemini remained temporarily unavailable after {attempts} attempts "
+            f"(HTTP {status_code})."
+        )
 
 
 class GeminiClient:
@@ -28,7 +42,7 @@ class GeminiClient:
             "gemini-3.5-flash-lite",
         )
 
-        self.max_attempts = 3
+        self.max_attempts = 5
 
         if not self.api_key:
             raise ValueError(
@@ -55,6 +69,26 @@ class GeminiClient:
             return int(status)
         except (TypeError, ValueError):
             return None
+
+    @staticmethod
+    def _get_retry_after(exc):
+        response = getattr(exc, "response", None)
+        headers = getattr(response, "headers", None)
+        if not headers:
+            return None
+        value = headers.get("Retry-After") or headers.get("retry-after")
+        if value is None:
+            return None
+        try:
+            return max(0.0, min(30.0, float(value)))
+        except (TypeError, ValueError):
+            try:
+                retry_at = parsedate_to_datetime(str(value))
+                if retry_at.tzinfo is None:
+                    retry_at = retry_at.replace(tzinfo=timezone.utc)
+                return max(0.0, min(30.0, (retry_at - datetime.now(timezone.utc)).total_seconds()))
+            except (TypeError, ValueError, OverflowError):
+                return None
 
     def generate(self, prompt: str) -> str:
         if not isinstance(prompt, str) or not prompt.strip():
@@ -89,21 +123,19 @@ class GeminiClient:
                     status_code in self.RETRYABLE_STATUS_CODES
                 )
 
-                final_attempt = (
-                    attempt == self.max_attempts - 1
-                )
+                final_attempt = attempt == self.max_attempts - 1
 
                 if not retryable or final_attempt:
                     if retryable:
-                        raise RuntimeError(
-                            "Gemini remained temporarily unavailable "
-                            f"after {self.max_attempts} attempts. "
-                            f"Last HTTP status: {status_code}."
+                        raise GeminiUnavailableError(
+                            self.max_attempts, status_code
                         ) from exc
 
                     raise
 
-                delay = 2 ** attempt
+                delay = self._get_retry_after(exc)
+                if delay is None:
+                    delay = min(2 ** attempt, 15)
 
                 print(
                     f"[Gemini] Temporary HTTP {status_code}. "

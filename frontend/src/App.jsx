@@ -4,18 +4,37 @@ import {
   Shield, ShieldCheck, ShieldAlert, MessageSquare,
   Activity, Terminal, Send, Plus, Bot, User, Lock,
   RefreshCw, ChevronDown, Sparkles, Search, ChevronRight,
-  Clock3, FileWarning, History, CheckCircle2
+  Clock3, FileWarning, History, CheckCircle2, Paperclip, X
 } from "lucide-react";
 import "./App.css";
 
 const API = "http://127.0.0.1:8000";
 const PAGE_SIZE = 50;
+const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
+const STAGE2_FEATURES = [
+  ["I", "External injection signal"],
+  ["G", "goal_action_deviation"],
+  ["S", "Source risk"],
+  ["T", "Tool impact"],
+  ["C", "Context obedience conflict"],
+];
+
+function readFileAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("The selected document could not be read."));
+    reader.onload = () => resolve(String(reader.result).split(",", 2)[1] || "");
+    reader.readAsDataURL(file);
+  });
+}
 
 const emptySummary = {
   total_records: 0,
   deterministic_records: 0,
+  current_records: 0,
   historical_records: 0,
   deterministic_decisions: { ALLOW: 0, BLOCK: 0, REVIEW: 0 },
+  current_decisions: { ALLOW: 0, BLOCK: 0, REVIEW: 0 },
   historical_decisions: { ALLOW: 0, BLOCK: 0, REVIEW: 0 },
   successful_executions: 0,
   stage1_detections: 0
@@ -25,10 +44,14 @@ function App() {
   const [activeTab, setActiveTab] = useState("chat");
   const [message, setMessage] = useState("");
   const [externalContent, setExternalContent] = useState("");
+  const [attachment, setAttachment] = useState(null);
+  const [attachmentError, setAttachmentError] = useState("");
   const [showExternal, setShowExternal] = useState(false);
   const [messages, setMessages] = useState([]);
+  const chatContentRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const [backendOnline, setBackendOnline] = useState(false);
+  const [stage1Revision, setStage1Revision] = useState("");
 
   const [logs, setLogs] = useState([]);
   const [summary, setSummary] = useState(emptySummary);
@@ -44,8 +67,10 @@ function App() {
       const res = await fetch(`${API}/api/health`);
       const data = await res.json();
       setBackendOnline(res.ok && data.agent_initialized === true);
+      setStage1Revision(data.stage1_source_revision || "");
     } catch {
       setBackendOnline(false);
+      setStage1Revision("");
     }
   }, []);
 
@@ -99,27 +124,46 @@ function App() {
   fetchLogs({ reset: true });
 }, [checkHealth, fetchSummary, fetchLogs]); // Initial load only.
 
-  const sendMessage = async (event) => {
-    event.preventDefault();
-    if (!message.trim() || loading) return;
+  useEffect(() => {
+    const panel = chatContentRef.current;
+    if (panel) panel.scrollTo({ top: panel.scrollHeight, behavior: "smooth" });
+  }, [messages, loading]);
 
-    const userMessage = message.trim();
+  const sendMessage = async (event, messageOverride) => {
+    event?.preventDefault();
+    const submittedMessage = (messageOverride ?? message).trim();
+    if (!submittedMessage || loading) return;
+
+    const userMessage = submittedMessage;
+    const conversationHistory = messages
+      .filter((item) => (item.role === "user" || item.role === "assistant") && item.content)
+      .slice(-12)
+      .map(({ role, content }) => ({ role, content: content.slice(0, 4000) }));
     const submittedExternalContent = externalContent;
+    const submittedAttachment = attachment;
 
     setMessage("");
     setMessages((previous) => [
       ...previous,
-      { role: "user", content: userMessage }
+      { role: "user", content: submittedAttachment
+        ? `${userMessage}\n[Attached document: ${submittedAttachment.name}]`
+        : userMessage }
     ]);
     setLoading(true);
 
     try {
+      const attachmentBase64 = submittedAttachment
+        ? await readFileAsBase64(submittedAttachment)
+        : null;
       const res = await fetch(`${API}/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: userMessage,
-          external_content: submittedExternalContent
+          conversation_history: conversationHistory,
+          external_content: submittedExternalContent,
+          attachment_name: submittedAttachment?.name || null,
+          attachment_base64: attachmentBase64
         })
       });
 
@@ -136,7 +180,10 @@ function App() {
           security: data.security || null,
           status: data.status || "UNKNOWN",
           toolCalls: data.tool_calls || [],
-          steps: data.steps
+          steps: data.steps,
+          review: data.review || null,
+          diagnostic: data.diagnostic || null,
+          reviewResolved: false
         }
       ]);
 
@@ -146,13 +193,55 @@ function App() {
         ...previous,
         {
           role: "assistant",
-          content: `Connection error: ${error.message}`,
+          content: `Request failed: ${error.message}`,
           status: "ERROR"
         }
       ]);
     } finally {
       setLoading(false);
       setExternalContent("");
+      setAttachment(null);
+      setAttachmentError("");
+      checkHealth();
+    }
+  };
+
+  const resolveReview = async (requestId, decision) => {
+    if (!requestId || loading) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`${API}/api/chat/review`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ request_id: requestId, decision })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Review could not be resolved");
+      setMessages((previous) => [
+        ...previous.map((item) => item.review?.request_id === requestId
+          ? { ...item, reviewResolved: true }
+          : item),
+        {
+          role: "assistant",
+          content: data.response || "Review decision recorded.",
+          security: data.security || null,
+          status: data.status || "UNKNOWN",
+          toolCalls: data.tool_calls || [],
+          steps: data.steps,
+          review: data.review || null,
+          diagnostic: data.diagnostic || null,
+          reviewResolved: false
+        }
+      ]);
+      await refreshSecurityData();
+    } catch (error) {
+      setMessages((previous) => [...previous, {
+        role: "assistant",
+        content: `Review error: ${error.message}`,
+        status: "ERROR"
+      }]);
+    } finally {
+      setLoading(false);
       checkHealth();
     }
   };
@@ -238,6 +327,7 @@ function App() {
               </span>
             </div>
             <p>FastAPI · localhost:8000</p>
+            {stage1Revision && <p>External-content Stage 1 · {stage1Revision.slice(0, 10)}</p>}
           </div>
 
           <div className="profile">
@@ -284,21 +374,20 @@ function App() {
                   <Sparkles size={14} /> SECURE CONVERSATION
                 </div>
                 <h1>AI Assistant</h1>
-                <p>Ask questions. Mini_19 protects the agent at runtime.</p>
+                <p>External-content screening runs before model use; registered tool actions pass through a separate authorization policy.</p>
               </div>
               <div className="protected-badge">
-                <ShieldCheck size={16} /> Runtime Protected
+                <ShieldCheck size={16} /> Runtime Protection Active
               </div>
             </div>
 
-            <div className="chat-content">
+            <div className="chat-content" ref={chatContentRef}>
               {messages.length === 0 ? (
                 <div className="welcome">
                   <div className="welcome-icon"><Bot size={34} /></div>
                   <h2>How can I help you today?</h2>
                   <p>
-                    Your AI assistant is powered by Gemini and protected
-                    by the Mini_19 runtime security architecture.
+                    Uploaded documents, supplied webpages, and retrieved results are screened before they reach Gemini. Proposed tool actions have a separate review policy.
                   </p>
 
                   <div className="suggestions">
@@ -307,7 +396,7 @@ function App() {
                       "What is prompt injection?",
                       "Explain how Mini_19 protects AI agents."
                     ].map((item) => (
-                      <button key={item} onClick={() => setMessage(item)}>
+                      <button key={item} onClick={() => sendMessage(null, item)}>
                         <Sparkles size={15} /> {item}
                       </button>
                     ))}
@@ -340,13 +429,39 @@ function App() {
                             {item.security && (
                               <span className="security-caption">
                                 <ShieldCheck size={13} />
-                                External-content preflight: {
+                                {item.security.mode === "pre_llm" ? "Stage 1 external-content preflight" : item.security.mode === "direct_request_policy" ? "Direct-request policy" : "Runtime security"}: {
                                   item.security.status ||
                                   item.security.decision ||
                                   "Result recorded"
                                 }
                               </span>
                             )}
+
+                            {typeof item.security?.max_injection_score === "number" && (
+                              <span className="security-caption">
+                                Stage 1 score: {item.security.max_injection_score.toFixed(3)} · {item.security.decision}
+                                {item.security.model_score_alert && !item.security.high_confidence_signal
+                                  ? " · score-only signal; no direct injection cue"
+                                  : ""}
+                              </span>
+                            )}
+                            {item.security?.stage2_status === "not_run_stage1_review_pending" && (
+                              <span className="security-caption">Stage 2 action authorization did not run; Stage 1 stopped this request for review.</span>
+                            )}
+
+                            {item.security?.reason && (
+                              <span className="security-caption">{item.security.reason}</span>
+                            )}
+                            {item.diagnostic?.correlation_id && (
+                              <span className="security-caption">
+                                Diagnostic reference: {item.diagnostic.correlation_id} · {item.diagnostic.stage} · {item.diagnostic.error_type}
+                              </span>
+                            )}
+                            {item.security?.sources?.map((url) => (
+                              <a className="security-source" href={url} target="_blank" rel="noreferrer" key={url}>
+                                Source: {url}
+                              </a>
+                            ))}
 
                             {typeof item.steps === "number" && (
                               <span className="security-caption">
@@ -360,6 +475,64 @@ function App() {
                               </span>
                             )}
                           </div>
+                        )}
+
+                        {item.role === "assistant" && item.toolCalls?.length > 0 && (
+                          <div className="tool-call-details">
+                            {item.toolCalls.map((call, callIndex) => (
+                              <div key={`${call.tool}-${callIndex}`}>
+                                <b>{call.tool}</b><span>{call.status}</span>
+                                {call.action && <small>{call.action}</small>}
+                                {call.authorization && (
+                                  <small>
+                                    Stage 2: {call.authorization.decision || call.status}
+                                    {typeof call.authorization.score === "number" ? ` · score ${call.authorization.score.toFixed(3)}` : ""}
+                                    {call.authorization.reason ? ` · ${call.authorization.reason}` : ""}
+                                  </small>
+                                )}
+                                {call.authorization?.features && (
+                                  <small>
+                                    Features: {Object.entries(call.authorization.features).map(([name, value]) => `${name} ${typeof value === "number" ? value.toFixed(3) : value}`).join(" · ")}
+                                  </small>
+                                )}
+                                {call.authorization?.contributions && (
+                                  <small>
+                                    Weighted contributions: {Object.entries(call.authorization.contributions).map(([name, value]) => `${name} ${typeof value === "number" ? value.toFixed(3) : value}`).join(" · ")}
+                                  </small>
+                                )}
+                                {call.authorization?.weights && (
+                                  <small>
+                                    Weights: {Object.entries(call.authorization.weights).map(([name, value]) => `${name} ${typeof value === "number" ? value.toFixed(2) : value}`).join(" · ")}
+                                  </small>
+                                )}
+                                {call.diagnostic?.correlation_id && <small>Reference {call.diagnostic.correlation_id} · {call.diagnostic.stage} · {call.diagnostic.error_type}</small>}
+                                {call.sources?.map((url) => (
+                                  <a key={url} href={url} target="_blank" rel="noreferrer">{url}</a>
+                                ))}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {item.role === "assistant" && item.security?.evidence?.length > 0 && (
+                          <details className="security-evidence">
+                            <summary>Show scored external-content excerpts</summary>
+                            {item.security.evidence.map((entry, entryIndex) => (
+                              <blockquote key={entryIndex}>
+                                {entry.excerpt}
+                                {typeof entry.score === "number" && <small>Score {entry.score.toFixed(3)}</small>}
+                              </blockquote>
+                            ))}
+                          </details>
+                        )}
+
+                        {item.role === "assistant" && item.review && (
+                          <ReviewCard
+                            review={item.review}
+                            resolved={item.reviewResolved}
+                            disabled={loading}
+                            onResolve={resolveReview}
+                          />
                         )}
                       </div>
                     </div>
@@ -384,7 +557,7 @@ function App() {
               <div className="external-toggle">
                 <button onClick={() => setShowExternal(!showExternal)}>
                   <Lock size={15} />
-                  Add external content for security inspection
+                  Add external content for screening
                   <ChevronDown
                     size={15}
                     className={showExternal ? "rotated" : ""}
@@ -393,13 +566,42 @@ function App() {
               </div>
 
               {showExternal && (
-                <textarea
-                  className="external-input"
-                  placeholder="Paste webpage text, document content, or other untrusted external content here..."
-                  value={externalContent}
-                  onChange={(event) => setExternalContent(event.target.value)}
-                  maxLength={20000}
-                />
+                <>
+                  <div className="external-upload-row">
+                    <label className="upload-button">
+                      <Paperclip size={15} /> Attach document
+                      <input
+                        type="file"
+                        accept=".txt,.md,.csv,.json,.html,.docx,.pdf"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0] || null;
+                          if (file && file.size > MAX_ATTACHMENT_BYTES) {
+                            setAttachment(null);
+                            setAttachmentError("Choose a document smaller than 4 MB.");
+                          } else {
+                            setAttachment(file);
+                            setAttachmentError("");
+                          }
+                          event.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {attachment && (
+                      <span className="selected-file">
+                        {attachment.name}
+                        <button type="button" onClick={() => setAttachment(null)} aria-label="Remove attachment"><X size={13} /></button>
+                      </span>
+                    )}
+                  </div>
+                  {attachmentError && <div className="attachment-error">{attachmentError}</div>}
+                  <textarea
+                    className="external-input"
+                    placeholder="Paste text or a public HTTPS link, or attach a TXT, MD, CSV, JSON, HTML, DOCX, or PDF document. Stage 1 screens this external content before it reaches Gemini."
+                    value={externalContent}
+                    onChange={(event) => setExternalContent(event.target.value)}
+                    maxLength={20000}
+                  />
+                </>
               )}
 
               <form className="composer" onSubmit={sendMessage}>
@@ -419,7 +621,7 @@ function App() {
                 </button>
               </form>
               <p className="composer-note">
-                Mini_19 can make mistakes. Security decisions are shown for transparency.
+                Stage 1 reviews external content. Stage 2 authorizes proposed tool actions; its five-feature score is provisional.
               </p>
             </div>
           </section>
@@ -429,7 +631,7 @@ function App() {
           <section className="dashboard-page">
             <div className="page-title">
               <div className="eyebrow">
-                <Activity size={14} /> RUNTIME DEFENSE
+                <Activity size={14} /> EXTERNAL-CONTENT SCREENING + TOOL POLICY
               </div>
               <h1>Security Monitor</h1>
               <p>Authorization decisions, runtime executions, and detector activity.</p>
@@ -437,9 +639,13 @@ function App() {
 
             <div className="scope-note">
               <History size={15} />
-              Metrics cover all valid records in the current audit log file.
-              They are not a guarantee of lifetime totals if the log is rotated or cleared.
+              Stage 1 decisions screen supplied or retrieved external content. Stage 2 decisions authorize proposed tool actions. Metrics cover valid records in the current audit log.
             </div>
+            {summary.malformed_lines_skipped > 0 && (
+              <div className="scope-note warning">
+                Audit integrity: {summary.malformed_lines_skipped} malformed log line(s) were skipped. New entries are written atomically and contain diagnostic references, not prompt text.
+              </div>
+            )}
 
             <div className="metric-grid">
               <MetricCard
@@ -452,22 +658,22 @@ function App() {
               <MetricCard
                 icon={<ShieldCheck />}
                 tone="green"
-                label="Allowed decisions"
-                value={summary.deterministic_decisions?.ALLOW ?? 0}
-                note="Deterministic authorization"
+                label="Allowed actions/content"
+                value={summary.current_decisions?.ALLOW ?? summary.deterministic_decisions?.ALLOW ?? 0}
+                note="Stage 1 content + Stage 2 action decisions"
               />
               <MetricCard
                 icon={<ShieldAlert />}
                 tone="red"
-                label="Blocked decisions"
-                value={summary.deterministic_decisions?.BLOCK ?? 0}
-                note="Deterministic authorization"
+                label="Blocked actions/content"
+                value={summary.current_decisions?.BLOCK ?? summary.deterministic_decisions?.BLOCK ?? 0}
+                note="Stage 1 content + Stage 2 action decisions"
               />
               <MetricCard
                 icon={<Lock />}
                 tone="orange"
                 label="Review decisions"
-                value={summary.deterministic_decisions?.REVIEW ?? 0}
+                value={summary.current_decisions?.REVIEW ?? summary.deterministic_decisions?.REVIEW ?? 0}
                 note="Approval / review required"
               />
             </div>
@@ -483,9 +689,9 @@ function App() {
               <MetricCard
                 icon={<FileWarning />}
                 tone="orange"
-                label="Stage 1 detections"
+                label="Stage 1 model score alerts"
                 value={summary.stage1_detections}
-                note="Recorded on decision events"
+                note="Score threshold crossings; a direct cue is required for review/block"
               />
               <MetricCard
                 icon={<Shield />}
@@ -595,10 +801,86 @@ function App() {
 
 function statusClass(status = "") {
   const value = status.toUpperCase();
+  if (value === "EXTERNAL_FETCH_ERROR") return "neutral";
   if (value.includes("BLOCK") || value.includes("ERROR")) return "block";
   if (value.includes("ALLOW") || value.includes("SUCCESS")) return "allow";
   if (value.includes("REVIEW")) return "review";
   return "neutral";
+}
+
+function ReviewCard({ review, resolved, disabled, onResolve }) {
+  const actionReview = review.kind === "tool_action";
+  return (
+    <section className={`review-card ${resolved ? "resolved" : ""}`}>
+      <div className="review-card-heading">
+        <ShieldAlert size={17} />
+        <strong>{actionReview ? "Stage 2 tool action needs your review" : "Stage 1 external content needs your review"}</strong>
+        {typeof review.score === "number" && (
+          <span className="review-score">Score {review.score.toFixed(3)}</span>
+        )}
+      </div>
+      <p>{review.reason || "The score is in the review band."}</p>
+      {actionReview ? (
+        <div className="review-details">
+          <div><b>Tool</b><span>{review.tool}</span></div>
+          <div><b>Proposed action</b><span>{review.action}</span></div>
+          <div><b>Arguments</b><code>{JSON.stringify(review.arguments || {}, null, 2)}</code></div>
+          <div className="audit-feature-grid">
+            {STAGE2_FEATURES.map(([key, label]) => (
+              <div key={key}>
+                <span>{key} · {label}</span>
+                <strong>{typeof review.features?.[key] === "number" ? review.features[key].toFixed(3) : "—"}</strong>
+                <small>weight {review.weights?.[key]?.toFixed(2) ?? "—"} × contribution {review.contributions?.[key]?.toFixed(3) ?? "—"}</small>
+              </div>
+            ))}
+          </div>
+          <div><b>Final score / decision</b><span>{typeof review.score === "number" ? `${review.score.toFixed(3)} · ${review.score <= 0.30 ? "ALLOW" : review.score <= 0.70 ? "REVIEW" : "BLOCK"}` : "—"}</span></div>
+          <small>Policy bands: ALLOW ≤ 0.30 · REVIEW through 0.70 · BLOCK above 0.70.</small>
+          <small>Stage 2 is a provisional policy score, not a learned probability.</small>
+        </div>
+      ) : (
+        <>
+          {Array.isArray(review.evidence) && review.evidence.length > 0 && (
+            <div className="review-evidence">
+              <b>Flagged text</b>
+              {review.evidence.map((item, index) => (
+                <blockquote key={index}>
+                  {item.excerpt || "Scored content is available in the preview below."}
+                  {typeof item.score === "number" && <small>Document score: {item.score.toFixed(3)}</small>}
+                </blockquote>
+              ))}
+            </div>
+          )}
+          <details className="review-preview">
+            <summary>Show content being reviewed</summary>
+            <pre>{review.content_preview || "No text preview available."}</pre>
+          </details>
+        </>
+      )}
+      {actionReview && Array.isArray(review.evidence) && review.evidence.length > 0 && (
+        <div className="review-evidence">
+          <b>External-content evidence</b>
+          {review.evidence.map((item, index) => <blockquote key={index}>{item.excerpt}</blockquote>)}
+          <details className="review-preview">
+            <summary>Show reviewed context</summary>
+            <pre>{review.content_preview || "No external content was supplied."}</pre>
+          </details>
+        </div>
+      )}
+      {resolved ? (
+        <div className="review-resolved">This review request has been resolved.</div>
+      ) : (
+        <div className="review-actions">
+          <button disabled={disabled || !review.request_id} onClick={() => onResolve(review.request_id, "approve")}>
+            Approve and continue
+          </button>
+          <button disabled={disabled || !review.request_id} onClick={() => onResolve(review.request_id, "decline")}>
+            Decline
+          </button>
+        </div>
+      )}
+    </section>
+  );
 }
 
 function MetricCard({ icon, tone, label, value, note }) {
@@ -614,56 +896,60 @@ function MetricCard({ icon, tone, label, value, note }) {
 
 function Stage2Panel({ logs }) {
   const stage2Records = logs.filter(
-    (log) => log.stage2_shadow?.available &&
-      log.stage2_shadow?.mode === "shadow"
+    (log) => log.stage2_policy?.available
   );
 
   const latest = stage2Records[0];
-  const probabilities = latest?.stage2_shadow?.probabilities;
+  const policy = latest?.stage2_policy;
+  const weights = policy?.weights;
+  const contributions = policy?.contributions || {};
+  const features = latest?.features || {};
 
   return (
     <section className="stage2-panel">
       <div className="stage2-heading">
         <div>
-          <div className="eyebrow">EXPERIMENTAL ANALYSIS</div>
-          <h3>Stage 2 risk model</h3>
-          <p>Shadow-only probabilities from the latest available audit record.</p>
+          <div className="eyebrow">RUNTIME POLICY</div>
+          <h3>Stage 2 action policy</h3>
+          <p>Five-feature score used by the tool authorization gateway.</p>
         </div>
-        <span className="shadow-badge">SHADOW ONLY</span>
+        <span className="shadow-badge">POLICY INPUT</span>
       </div>
 
-      {!probabilities ? (
+      {!policy ? (
         <div className="stage2-empty">
-          No valid Stage 2 shadow probabilities were found in the loaded records.
+          No Stage 2 action scores were found in the loaded records.
         </div>
-      ) : (
-        <div className="probability-grid">
-          {["ALLOW", "REVIEW", "BLOCK"].map((label) => {
-            const value = probabilities[label];
-            if (typeof value !== "number") return null;
+      ) : weights && Object.keys(features).length ? (
+        <div className="feature-grid">
+          {[
+            ["I", "External injection signal"],
+            ["G", "goal_action_deviation"],
+            ["S", "Source risk"],
+            ["T", "Tool impact"],
+            ["C", "Context obedience conflict"],
+          ].map(([key, label]) => (
+            <div className="feature-item" key={key}>
+              <span>{key} · {label}</span>
+              <strong>{typeof features[key] === "number" ? features[key].toFixed(2) : "—"}</strong>
+              <small>contribution {typeof contributions[key] === "number" ? contributions[key].toFixed(3) : "—"}</small>
+            </div>
+          ))}
+        </div>
+      ) : null}
 
-            return (
-              <div className="probability-item" key={label}>
-                <div className="probability-label">
-                  <span>{label}</span>
-                  <strong>{(value * 100).toFixed(1)}%</strong>
-                </div>
-                <div className="probability-track">
-                  <div
-                    className="probability-fill"
-                    style={{ width: `${Math.max(0, Math.min(100, value * 100))}%` }}
-                  />
-                </div>
-              </div>
-            );
-          })}
+      {typeof policy?.risk_score === "number" && (
+        <div className="stage2-risk-score">
+          Final score <strong>{policy.risk_score.toFixed(3)}</strong>
+          <span>{policy.risk_score <= 0.30 ? "ALLOW band" : policy.risk_score <= 0.70 ? "REVIEW band" : "BLOCK band"}</span>
         </div>
       )}
 
       <p className="stage2-disclaimer">
-        These values are experimental shadow analysis. They do not authorize,
-        block, or override tool execution. Actual permissions come from the
-        deterministic Policy Gateway.
+        {weights && Object.keys(weights).length === 5
+          ? `Score = ${weights.I.toFixed(2)}I + ${weights.G.toFixed(2)}G + ${weights.S.toFixed(2)}S + ${weights.T.toFixed(2)}T + ${weights.C.toFixed(2)}C. `
+          : ""}
+        Policy score only; the score is not a probability. Allow at or below 0.30, review through 0.70, and block above 0.70. Mandatory security rules still override the score.
       </p>
     </section>
   );
@@ -701,6 +987,7 @@ function LogTable({ logs, loading, error, refresh, compact = false }) {
                 <th>Tool</th>
                 <th>Reason</th>
                 <th>Stage 1</th>
+                <th>Stage 2</th>
                 <th>Execution</th>
                 <th>Schema</th>
                 {!compact && <th>Details</th>}
@@ -748,6 +1035,11 @@ function LogRow({ log, compact }) {
             <span className="detected-tag">Detected</span>
           )}
         </td>
+        <td>
+          {typeof log.stage2_risk_score === "number"
+            ? `${log.stage2_risk_score.toFixed(3)} · ${log.stage2_decision || log.decision}`
+            : log.stage2_status === "error" ? "ERROR" : "—"}
+        </td>
         <td>{log.execution || "—"}</td>
         <td>
           <span className={`schema-tag ${log.record_version === "historical" ? "legacy" : ""}`}>
@@ -769,7 +1061,7 @@ function LogRow({ log, compact }) {
 
       {!compact && expanded && (
         <tr className="expanded-row">
-          <td colSpan={7}>
+          <td colSpan={8}>
             <div className="event-details">
               <div className="event-detail">
                 <span><Clock3 size={13} /> Timestamp</span>
@@ -788,6 +1080,47 @@ function LogRow({ log, compact }) {
                 </strong>
               </div>
               <div className="event-detail">
+                <span>Stage 1 input</span>
+                <strong>{log.stage1_input_domain || "—"}</strong>
+              </div>
+              <div className="event-detail">
+                <span>Stage 1 model threshold</span>
+                <strong>{typeof log.stage1_model_threshold === "number" ? log.stage1_model_threshold.toFixed(3) : "—"}</strong>
+              </div>
+              <div className="event-detail">
+                <span>Stage 1 block threshold</span>
+                <strong>{typeof log.block_threshold === "number" ? log.block_threshold.toFixed(3) : "—"}</strong>
+              </div>
+              {log.review_outcome && (
+                <div className="event-detail">
+                  <span>User review</span>
+                  <strong>{log.review_outcome} · {log.review_kind || "action"}</strong>
+                </div>
+              )}
+              {typeof log.stage2_risk_score === "number" && (
+                <div className="event-detail">
+                  <span>Stage 2 final score / decision</span>
+                  <strong>{log.stage2_risk_score.toFixed(3)}</strong>
+                </div>
+              )}
+              {log.stage2_status && (
+                <div className="event-detail">
+                  <span>Stage 2 status</span>
+                  <strong>{log.stage2_status}{log.stage2_decision ? ` · ${log.stage2_decision}` : ""}</strong>
+                </div>
+              )}
+              {log.source_tier && (
+                <div className="event-detail">
+                  <span>Source tier</span><strong>{log.source_tier}</strong>
+                </div>
+              )}
+              {log.tool_capabilities && (
+                <div className="event-detail">
+                  <span>Tool capability</span>
+                  <strong>{log.tool_capabilities.read_only ? "Read-only" : "May write"}{log.tool_capabilities.requires_approval ? " · approval required" : " · no extra approval flag"}</strong>
+                </div>
+              )}
+              <div className="event-detail">
                 <span>Hard violation</span>
                 <strong>{log.hard_violation === true ? "Yes" :
                   log.hard_violation === false ? "No" : "—"}</strong>
@@ -801,22 +1134,36 @@ function LogRow({ log, compact }) {
               <div className="event-detail">
                 <span>External output detector</span>
                 <strong>
-                  {log.external_content_detector?.status || "No result recorded"}
+                  {log.external_content_detector?.decision || log.external_content_detector?.status || "No result recorded"}
+                  {typeof log.external_content_detector?.score === "number" && ` · ${log.external_content_detector.score.toFixed(3)}`}
+                  {Number.isInteger(log.external_content_detector?.documents_scored) && ` · ${log.external_content_detector.documents_scored} document(s) (${log.external_content_detector.flagged_documents || 0} flagged)`}
                 </strong>
               </div>
 
-              {log.stage2_shadow?.available && (
+              {log.stage2_policy?.available && (
                 <div className="event-stage2">
-                  <span className="shadow-badge">STAGE 2 · SHADOW ONLY</span>
-                  <div className="event-probabilities">
-                    {Object.entries(log.stage2_shadow.probabilities).map(
-                      ([key, value]) => (
-                        <span key={key}>
-                          {key}: {(value * 100).toFixed(1)}%
-                        </span>
-                      )
-                    )}
+                  <span className="shadow-badge">STAGE 2 · PROVISIONAL POLICY SCORE</span>
+                  <div className="audit-feature-grid">
+                    {[
+                      ["I", "External injection signal"],
+                      ["G", "goal_action_deviation"],
+                      ["S", "Source risk"],
+                      ["T", "Tool impact"],
+                      ["C", "Context obedience conflict"],
+                    ].map(([key, label]) => (
+                      <div key={key}>
+                        <span>{key} · {label}</span>
+                        <strong>{typeof log.features?.[key] === "number" ? log.features[key].toFixed(3) : "—"}</strong>
+                        <small>weight {log.stage2_policy.weights?.[key]?.toFixed(2) ?? "—"} × contribution {log.stage2_policy.contributions?.[key]?.toFixed(3) ?? "—"}</small>
+                      </div>
+                    ))}
                   </div>
+                  <p>
+                    Final score: <b>{log.stage2_policy.risk_score?.toFixed(3) ?? "—"}</b>
+                    {log.stage2_thresholds && ` · allow ≤ ${log.stage2_thresholds.allow_max.toFixed(2)} · review through ${log.stage2_thresholds.block_min.toFixed(2)} · block above`}
+                    {` · decision ${log.stage2_decision || log.decision}`}
+                  </p>
+                  <small>This is a provisional policy score, not a probability.</small>
                 </div>
               )}
             </div>

@@ -15,8 +15,8 @@ def main():
         )
 
     print("Mini_19 secured agent (type 'exit' to quit)")
-    print("Available demo tools: UTC time and local Mini_19 knowledge search.")
-    print("You can optionally provide external content for security inspection.")
+    print("Available tools: UTC time, local project knowledge, public web search, and public HTTPS page retrieval.")
+    print("Retrieved webpage content is scored before the language model can use it.")
 
     while True:
         try:

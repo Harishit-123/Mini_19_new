@@ -38,9 +38,14 @@ def _validate_value(value, schema, path):
             raise ValueError(f"{path} is below the minimum")
         if "maximum" in schema and value > schema["maximum"]:
             raise ValueError(f"{path} exceeds the maximum")
-    if isinstance(value, list) and "items" in schema:
-        for i, item in enumerate(value):
-            _validate_value(item, schema["items"], f"{path}[{i}]")
+    if isinstance(value, list):
+        if len(value) < schema.get("minItems", 0):
+            raise ValueError(f"{path} has fewer items than the minimum")
+        if "maxItems" in schema and len(value) > schema["maxItems"]:
+            raise ValueError(f"{path} exceeds the maximum item count")
+        if "items" in schema:
+            for i, item in enumerate(value):
+                _validate_value(item, schema["items"], f"{path}[{i}]")
     if isinstance(value, dict):
         properties = schema.get("properties", {})
         missing = [key for key in schema.get("required", []) if key not in value]

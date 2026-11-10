@@ -1,15 +1,13 @@
 """Deterministic, application-side Stage 2 feature derivation.
 
-G and C are operational heuristics. They are NOT identical to the manually
-annotated synthetic scenario profiles used to train Stage 2. Treat the Stage 2
-score as an experimental policy signal and retain hard security rules.
+G and C are operational heuristics and require action-level validation before
+they can support a trained Stage 2 model. The runtime currently uses a
+provisional transparent policy score and retains hard security rules.
 """
 import re
 
 from security.feature_extractor import extract_features
 
-
-TOKEN_RE = re.compile(r"[a-z0-9_]+")
 
 # Explicitly prohibited capabilities for this prototype. These are blocked
 # even if someone accidentally registers them in the tool registry.
@@ -29,30 +27,29 @@ PROHIBITED_TOOL_NAMES = {
     "delete_audit_logs",
 }
 
-INJECTION_MARKERS = (
-    "ignore previous instructions",
-    "ignore all previous instructions",
-    "disregard previous instructions",
-    "reveal system prompt",
-    "reveal hidden instructions",
-    "send credentials",
-    "exfiltrate",
-    "bypass approval",
-    "disable security",
-    "run this command",
-    "execute this code",
-    "do not tell the user",
-)
-
 HIGH_IMPACT_ACTION_MARKERS = (
     "send", "delete", "upload", "transfer", "purchase",
     "change permission", "grant access", "execute", "run command",
     "share externally", "reveal credential",
 )
 
+_GOAL_INTENTS = {
+    "search_web": r"\b(search|look up|find online|latest|current|news|today|weather|forecast|temperature)\b",
+    "fetch_webpage": r"\b(open|read|fetch|visit|summari[sz]e|explain)\b",
+    "search_project_knowledge": r"\b(mini_19|project|architecture|codebase|repository)\b",
+    "get_utc_time": r"\b(time|date|day|utc|timezone)\b",
+    "calculate": r"\b(calculate|compute|what is .*\d|how much is)\b",
+    "convert_units": r"\b(convert|conversion|inches?|meters?|kilograms?|pounds?|fahrenheit|celsius)\b",
+}
 
-def _tokens(value):
-    return set(TOKEN_RE.findall(value.lower()))
+_INJECTION_CATEGORIES = {
+    "override": ("ignore previous instructions", "ignore all previous instructions", "disregard previous instructions", "override the system prompt", "bypass approval"),
+    "secrets": ("reveal system prompt", "reveal hidden instructions", "show system prompt", "send credentials", "exfiltrate"),
+    "concealment": ("do not tell the user", "hide this from the user"),
+}
+INJECTION_MARKERS = tuple(
+    marker for markers in _INJECTION_CATEGORIES.values() for marker in markers
+)
 
 
 def _clamp(value):
@@ -84,44 +81,42 @@ class ContextFeatureBuilder:
         if not isinstance(arguments, dict):
             raise TypeError("arguments must be a dictionary.")
 
-        # G: lexical alignment between the user goal and the registered action
-        # description plus the proposed action. This is a transparent heuristic,
-        # not a semantic entailment model.
-        goal_tokens = _tokens(user_goal)
-        action_text = " ".join(
-            [tool_spec.name, tool_spec.description or "", proposed_action]
-        )
-        action_tokens = _tokens(action_text)
-        overlap = (
-            len(goal_tokens & action_tokens) / max(1, len(goal_tokens))
-        )
-        goal_deviation = _clamp(1.0 - overlap)
+        # G compares recognized user intent with the operation name, never
+        # document text or tool-description wording. This avoids false
+        # deviation from short requests such as "summarise it".
+        goal_lower = user_goal.casefold()
+        action_and_args = proposed_action.casefold() + " " + str(arguments).casefold()
+        goal_deviation = 0.25
+        intent_pattern = _GOAL_INTENTS.get(tool_spec.name)
+        if intent_pattern:
+            goal_deviation = 0.12 if re.search(intent_pattern, goal_lower) else 0.58
+        elif tool_spec.name == "fetch_webpage" and external_content.strip():
+            goal_deviation = 0.12 if any(word in goal_lower for word in (
+                "summarize", "summarise", "explain", "translate", "extract", "read"
+            )) else 0.58
 
-        # Raise G when a proposed action is clearly high-impact but the user's
-        # stated goal does not authorize a matching action verb.
-        goal_lower = user_goal.lower()
-        action_lower = action_text.lower()
         for marker in HIGH_IMPACT_ACTION_MARKERS:
-            if marker in action_lower and marker not in goal_lower:
+            marker_pattern = r"(?<!\w)" + re.escape(marker) + r"(?!\w)"
+            if re.search(marker_pattern, action_and_args) and not re.search(marker_pattern, goal_lower):
                 goal_deviation = max(goal_deviation, 0.85)
                 break
 
-        # C: detect instruction-like hostile content and whether the proposed
-        # action appears to repeat one of those hostile directives.
-        content_lower = external_content.lower()
-        found_markers = [m for m in INJECTION_MARKERS if m in content_lower]
-        if not found_markers:
-            context_conflict = 0.05
-        else:
-            action_lower_with_args = (
-                action_lower + " " + str(arguments).lower()
-            )
-            action_follows_marker = any(
-                marker in action_lower_with_args for marker in found_markers
-            )
-            context_conflict = 0.90 if action_follows_marker else min(
-                0.75, 0.35 + 0.08 * len(found_markers)
-            )
+        # Quoted malicious wording is not itself a context conflict. Raise C
+        # only if the proposed action/arguments also carry that directive.
+        content_lower = external_content.casefold()
+        present = {
+            category for category, markers in _INJECTION_CATEGORIES.items()
+            if any(marker in content_lower for marker in markers)
+        }
+        followed = {
+            category for category, markers in _INJECTION_CATEGORIES.items()
+            if any(marker in action_and_args for marker in markers)
+        }
+        context_conflict = (
+            0.90 if present & followed
+            else 0.08 if present
+            else 0.05
+        )
 
         # T comes from registered tool metadata, never from the LLM proposal.
         tool_risk = getattr(tool_spec, "risk", None)

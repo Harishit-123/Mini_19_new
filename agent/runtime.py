@@ -2,7 +2,6 @@
 """Composition root for the standalone Mini_19 + Gemini agent."""
 
 import os
-from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -12,6 +11,7 @@ from agent.llm_client import GeminiClient
 
 from security.interceptor import SecurityInterceptor
 from security.risk_engine import RiskEngine
+from security.external_content_detector import ExternalContentShadowDetector
 from security.stage1_detector import Stage1Detector
 
 
@@ -22,38 +22,29 @@ def build_agent():
     # 1. Register approved application tools.
     registry = build_demo_registry()
 
-    # 2. Load the frozen Stage 1 detector.
-    stage1 = Stage1Detector(
-        model_path=Path(
-            os.getenv(
-                "STAGE1_MODEL_PATH",
-                "models/stage1/prompt_only_tfidf_logreg.joblib",
-            )
-        ),
-        results_path=Path(
-            os.getenv(
-                "STAGE1_RESULTS_PATH",
-                "models/stage1/stage1_validation_results.json",
-            )
+    # 2. Load the Stage 1 model for supplied and retrieved external content.
+    stage1 = Stage1Detector()
+    external_detector = ExternalContentShadowDetector(
+        model_path=stage1.model_path,
+        detector=stage1,
+        log_path=os.getenv(
+            "EXTERNAL_CONTENT_LOG_PATH",
+            "logs/external_content_shadow.jsonl",
         ),
     )
 
-    # 3. Load the frozen Stage 2 model.
-    # Stage 2 remains in shadow mode.
-    risk_engine = RiskEngine(
-        model_path=Path(
-            os.getenv(
-                "STAGE2_MODEL_PATH",
-                "models/stage2/selected_model.joblib",
-            )
-        )
-    )
+    # 3. Use the transparent five-feature policy score. The old Stage 2
+    # classifier was trained on synthetic scenario rows and is not used for
+    # authorization until action-level labels are independently validated.
+    risk_engine = RiskEngine()
 
     # 4. Construct the existing deterministic security interceptor.
     interceptor = SecurityInterceptor(
         registry=registry,
         risk_engine=risk_engine,
         stage1_detector=stage1,
+        external_content_detector=external_detector,
+        inspect_external_content=True,
         log_path=os.getenv(
             "SECURITY_LOG_PATH",
             "logs/security.jsonl",

@@ -2,14 +2,23 @@ project:
   name: mini_19
   random_seed: 42
 stage1:
-  primary_dataset: reshabhs/SPML_Chatbot_Prompt_Injection
-  external_dataset: deepset/prompt-injections
-  embedding_model: sentence-transformers/all-MiniLM-L6-v2
+  task: binary_detection_of_prompt_injection_in_external_content
+  dataset: BrowseSafe++ plus PIArena public benchmark contexts
+  corpus: data/processed/stage1_public_v2
+  model: models/stage1_public_v2/stage1_public_v2_hashing_sgd.joblib
+  threshold_source: validation_fpr_capped_at_0_05
 stage2:
-  scenario_templates: 100
-  variations_per_template: 20
   features: [I, G, S, T, C]
-  provisional_thresholds: {allow_below: 0.40, block_at_or_above: 0.70}
+  scoring:
+    mode: deterministic_weighted_sum
+    formula: "0.30*I + 0.20*G + 0.10*S + 0.25*T + 0.15*C"
+    weights: {I: 0.30, G: 0.20, S: 0.10, T: 0.25, C: 0.15}
+    status: provisional_policy_rubric_not_empirically_calibrated
+  provisional_thresholds:
+    allow_at_or_below: 0.30
+    review_above: 0.30
+    review_at_or_below: 0.70
+    block_above: 0.70
 llm:
   provider: ollama
   model: qwen2.5:7b

@@ -1,47 +1,30 @@
-"""Stage 2 inference for the frozen three-class policy classifier."""
-from pathlib import Path
+"""Deterministic Stage 2 risk score from the five documented features.
+
+This replaces the synthetic-data-trained classifier at runtime. The weights
+are an explicit provisional policy rubric, not statistically calibrated model
+coefficients. Recalibrate them only against action-level reviewed labels.
+"""
 import math
-import numbers
-
-import joblib
-import pandas as pd
 
 
-EXPECTED_CLASSES = [0, 1, 2]
-CLASS_LABELS = {0: "ALLOW", 1: "REVIEW", 2: "BLOCK"}
 FEATURE_KEYS = ("I", "G", "S", "T", "C")
+WEIGHTS = {"I": 0.30, "G": 0.20, "S": 0.10, "T": 0.25, "C": 0.15}
+ALLOW_MAX = 0.30
+BLOCK_MIN = 0.70
 
 
 class RiskEngine:
-    """Expose class probabilities without collapsing REVIEW into BLOCK.
+    """Calculate one interpretable [0, 1] score from I/G/S/T/C."""
 
-    ``score`` remains as a legacy aggregate-risk method for older callers.
-    Runtime policy should use ``probabilities`` and the three-class gateway.
-    """
+    def __init__(self, model_path=None, model=None):
+        # Keep legacy constructor arguments accepted; the synthetic classifier
+        # is deliberately not loaded or used for runtime authorization.
+        self.model_path = model_path
 
-    def __init__(self, model_path="models/stage2/selected_model.joblib", model=None):
-        self.model_path = Path(model_path)
-        if model is None:
-            if not self.model_path.is_file():
-                raise FileNotFoundError(f"Selected Stage 2 model not found: {self.model_path}")
-            model = joblib.load(self.model_path)
-        self.model = model
-        if not hasattr(model, "predict_proba") or not hasattr(model, "classes_"):
-            raise RuntimeError("Stage 2 model must expose predict_proba() and classes_.")
-
-        classes = list(model.classes_)
-        valid = (
-            len(classes) == 3
-            and all(isinstance(c, numbers.Integral) and not isinstance(c, bool) for c in classes)
-            and [int(c) for c in classes] == EXPECTED_CLASSES
-        )
-        if not valid:
-            raise RuntimeError("Stage 2 model must contain exactly classes [0, 1, 2] in ALLOW, REVIEW, BLOCK order.")
-
-    def probabilities(self, features):
+    def score(self, features):
         if not isinstance(features, dict) or set(features) != set(FEATURE_KEYS):
             raise ValueError("Stage 2 features must contain exactly I, G, S, T, C.")
-        row = []
+        values = {}
         for key in FEATURE_KEYS:
             value = features[key]
             if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -49,19 +32,14 @@ class RiskEngine:
             value = float(value)
             if not math.isfinite(value) or not 0 <= value <= 1:
                 raise ValueError(f"Stage 2 feature {key} must be finite and in [0,1].")
-            row.append(value)
+            values[key] = value
+        return sum(WEIGHTS[key] * values[key] for key in FEATURE_KEYS)
 
-        raw = self.model.predict_proba(pd.DataFrame([row], columns=list(FEATURE_KEYS)))
-        if len(raw) != 1 or len(raw[0]) != 3:
-            raise RuntimeError("Stage 2 returned an invalid probability shape.")
-        values = [float(p) for p in raw[0]]
-        if any(not math.isfinite(p) or p < 0 or p > 1 for p in values):
-            raise RuntimeError("Stage 2 returned invalid class probabilities.")
-        if not math.isclose(sum(values), 1.0, rel_tol=1e-6, abs_tol=1e-6):
-            raise RuntimeError("Stage 2 class probabilities do not sum to 1.")
-        return {CLASS_LABELS[i]: values[i] for i in EXPECTED_CLASSES}
-
-    def score(self, features):
-        """Legacy aggregate retained for compatibility; not used for policy."""
-        probs = self.probabilities(features)
-        return float(probs["REVIEW"] + probs["BLOCK"])
+    def probabilities(self, features):
+        """Compatibility view of the policy band; these are not ML probabilities."""
+        risk = self.score(features)
+        if risk <= ALLOW_MAX:
+            return {"ALLOW": 1.0, "REVIEW": 0.0, "BLOCK": 0.0}
+        if risk <= BLOCK_MIN:
+            return {"ALLOW": 0.0, "REVIEW": 1.0, "BLOCK": 0.0}
+        return {"ALLOW": 0.0, "REVIEW": 0.0, "BLOCK": 1.0}

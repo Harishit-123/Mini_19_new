@@ -4,6 +4,8 @@
 from datetime import datetime, timezone
 
 from agent.tool_registry import ToolRegistry, ToolSpec
+from agent.web_tools import fetch_webpage, search_web
+from agent.local_tools import calculate, convert_units, calculate_statistics
 
 
 _KNOWLEDGE = [
@@ -19,16 +21,16 @@ _KNOWLEDGE = [
     {
         "title": "Stage 1 evaluation limitation",
         "text": (
-            "Stage 1 was trained and evaluated on user-prompt text. Its reported "
-            "test metrics do not establish accuracy on arbitrary retrieved tool output."
+            "Stage 1 detects prompt injections in external content. It uses the "
+            "trained BrowseSafe++ artifact. Its benchmark score does not guarantee "
+            "the same accuracy on every website or retrieved tool response."
         ),
     },
     {
         "title": "Stage 2 evaluation limitation",
         "text": (
-            "Stage 2 was trained on a synthetic scenario-policy dataset. Its "
-            "metrics are not real-world prompt-injection benchmark results, and "
-            "runtime feature heuristics differ from the synthetic feature profiles."
+            "Stage 2 remains experimental. Its scores are routed through the "
+            "runtime review policy and do not replace hard security rules."
         ),
     },
 ]
@@ -53,6 +55,7 @@ def build_demo_registry():
             },
             read_only=True,
             requires_approval=False,
+            output_is_external=False,
         )
     )
 
@@ -85,7 +88,7 @@ def build_demo_registry():
                 item for _, item in ranked[:limit]
             ],
             "note": (
-                "Local demo knowledge only; returned text is untrusted data."
+                "Curated local Mini_19 project knowledge."
             ),
         }
 
@@ -112,6 +115,113 @@ def build_demo_registry():
                     },
                 },
                 "required": ["query"],
+                "additionalProperties": False,
+            },
+            read_only=True,
+            requires_approval=False,
+            output_is_external=False,
+        )
+    )
+
+    registry.register(
+        ToolSpec(
+            name="calculate",
+            risk=0.05,
+            description="Evaluate a short arithmetic expression using numbers and basic operators. Local and read-only.",
+            handler=calculate,
+            parameters={
+                "type": "object",
+                "properties": {
+                    "expression": {"type": "string", "minLength": 1, "maxLength": 200},
+                },
+                "required": ["expression"],
+                "additionalProperties": False,
+            },
+            read_only=True,
+            requires_approval=False,
+            output_is_external=False,
+        )
+    )
+
+    registry.register(
+        ToolSpec(
+            name="convert_units",
+            risk=0.05,
+            description="Convert a numeric value between supported length, mass, volume, or temperature units. Local and read-only.",
+            handler=convert_units,
+            parameters={
+                "type": "object",
+                "properties": {
+                    "value": {"type": "number"},
+                    "from_unit": {"type": "string", "minLength": 1, "maxLength": 24},
+                    "to_unit": {"type": "string", "minLength": 1, "maxLength": 24},
+                },
+                "required": ["value", "from_unit", "to_unit"],
+                "additionalProperties": False,
+            },
+            read_only=True,
+            requires_approval=False,
+            output_is_external=False,
+        )
+    )
+
+    registry.register(
+        ToolSpec(
+            name="calculate_statistics",
+            risk=0.05,
+            description="Calculate count, sum, mean, median, minimum, and maximum for up to 1,000 numeric values. Local and read-only.",
+            handler=calculate_statistics,
+            parameters={
+                "type": "object",
+                "properties": {
+                    "values": {
+                        "type": "array",
+                        "items": {"type": "number"},
+                        "minItems": 1,
+                        "maxItems": 1000,
+                    },
+                },
+                "required": ["values"],
+                "additionalProperties": False,
+            },
+            read_only=True,
+            requires_approval=False,
+            output_is_external=False,
+        )
+    )
+
+    registry.register(
+        ToolSpec(
+            name="search_web",
+            risk=0.25,
+            description="Search the public web for current information. Results are untrusted external content and must be checked before use.",
+            handler=search_web,
+            parameters={
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "minLength": 2, "maxLength": 300},
+                    "max_results": {"type": "integer", "minimum": 1, "maximum": 5},
+                },
+                "required": ["query"],
+                "additionalProperties": False,
+            },
+            read_only=True,
+            requires_approval=False,
+        )
+    )
+
+    registry.register(
+        ToolSpec(
+            name="fetch_webpage",
+            risk=0.30,
+            description="Read the text of a public HTTPS webpage. Only public HTML and plain-text pages are supported.",
+            handler=fetch_webpage,
+            parameters={
+                "type": "object",
+                "properties": {
+                    "url": {"type": "string", "minLength": 12, "maxLength": 2048},
+                },
+                "required": ["url"],
                 "additionalProperties": False,
             },
             read_only=True,

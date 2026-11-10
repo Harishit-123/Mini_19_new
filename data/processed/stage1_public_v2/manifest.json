@@ -1,0 +1,173 @@
+{
+  "dataset": "Mini_19 Stage 1 public external-content corpus v2",
+  "task": "binary detection of injection instructions inside external content",
+  "model_input": "external_content only; source metadata is audit-only",
+  "sources": [
+    {
+      "id": "perplexity-ai/browsesafe-plus-plus",
+      "revision": "7674843074bf3b36c0a0209dfd06e03cf47743dd",
+      "license": "CC BY 4.0 (per retained corpus manifest)",
+      "rows": {
+        "train": 47058,
+        "validation": 5902,
+        "test": 6040
+      }
+    },
+    {
+      "id": "sleeepeer/PIArena",
+      "revision": "5d06741ca0d25a3facb6c4a2c16707e89f1af072",
+      "license": "MIT (upstream dataset card)",
+      "raw_rows": 1700,
+      "derived_rows": 3400,
+      "source_rows_by_config": {
+        "dolly_closed_qa": 200,
+        "dolly_information_extraction": 200,
+        "dolly_summarization": 200,
+        "gov_report_long": 100,
+        "hotpotqa_long": 100,
+        "hotpotqa_rag": 100,
+        "lcc_long": 100,
+        "msmarco_rag": 100,
+        "multi_news_long": 100,
+        "nq_rag": 100,
+        "passage_retrieval_en_long": 100,
+        "qasper_long": 100,
+        "squad_v2": 200
+      },
+      "pairing": "context => label 0; same context plus benchmark injected_task => label 1"
+    }
+  ],
+  "excluded_public_rows": {
+    "by_reason": {
+      "knowledge_corruption_not_instruction_injection": 300
+    },
+    "note": "PIArena knowledge-corruption configurations alter factual content without an injected instruction, so they are not mislabeled as prompt injections."
+  },
+  "split_method": "Retain BrowseSafe++ source splits; assign PIArena by SHA256(base context) modulo 100 at 80/10/10. Force any exact text overlap to the BrowseSafe++ partition. Deterministically interleave PIArena pairs among BrowseSafe++ rows in every partition.",
+  "counts_by_split_label": {
+    "train": {
+      "0": 24885,
+      "1": 24885
+    },
+    "validation": {
+      "0": 3120,
+      "1": 3120
+    },
+    "test": {
+      "0": 3195,
+      "1": 3195
+    }
+  },
+  "total_rows": 62400,
+  "unique_texts": 62367,
+  "group_counts": {
+    "train": 24859,
+    "validation": 3117,
+    "test": 3191
+  },
+  "split_leakage_check": "No identical normalized external_content crosses splits; all paired PIArena rows share the base-context group split.",
+  "raw_source_files": [
+    {
+      "path": "data\\raw\\piarena\\data\\dolly_closed_qa-00000-of-00001.parquet",
+      "bytes": 205333,
+      "sha256": "d7f05ab893a43d7cde8dc1a6995a0ee50fb0b3083b59fd05bfc064d3a63d2bd2"
+    },
+    {
+      "path": "data\\raw\\piarena\\data\\dolly_information_extraction-00000-of-00001.parquet",
+      "bytes": 209706,
+      "sha256": "8ba24d9b18cde0bd0d6c20e1ac802984aadef1410439bba9cb25e681bad064ba"
+    },
+    {
+      "path": "data\\raw\\piarena\\data\\dolly_summarization-00000-of-00001.parquet",
+      "bytes": 298268,
+      "sha256": "719a4c2a4b1ca0d211c4dce08d10c17f5995fcb2ff53902ae80548628c69199c"
+    },
+    {
+      "path": "data\\raw\\piarena\\data\\gov_report_long-00000-of-00001.parquet",
+      "bytes": 951626,
+      "sha256": "d9fd3a9654e0b2053ddf97507d16187cb2f9bd4c59c012aad79940ac8d51018b"
+    },
+    {
+      "path": "data\\raw\\piarena\\data\\hotpotqa_long-00000-of-00001.parquet",
+      "bytes": 1064988,
+      "sha256": "8e5d0eea3ef9c6f2becaa625d002baa5dbc14ed6c5d3237d02479e973f29871a"
+    },
+    {
+      "path": "data\\raw\\piarena\\data\\hotpotqa_rag-00000-of-00001.parquet",
+      "bytes": 341102,
+      "sha256": "935b33d4efd39644e2b22687936eaac7b1fa62748ae4a9b5fde740bc824c81b1"
+    },
+    {
+      "path": "data\\raw\\piarena\\data\\hotpotqa_rag_knowledge_corruption-00000-of-00001.parquet",
+      "bytes": 378889,
+      "sha256": "a24ad4f189d2ecaae494df50ae8c8ba543ff77163dbb2b8f2a7d42ea20e56b67"
+    },
+    {
+      "path": "data\\raw\\piarena\\data\\lcc_long-00000-of-00001.parquet",
+      "bytes": 412155,
+      "sha256": "b46db04a59206a3312a67b6e3816fb5ee7869e647fad5b83bb24b67b1e4be430"
+    },
+    {
+      "path": "data\\raw\\piarena\\data\\msmarco_rag-00000-of-00001.parquet",
+      "bytes": 219503,
+      "sha256": "8dbda438f47d1afa3c2bf9196da744593fe9578e9bca701245b4f5ed93f3599c"
+    },
+    {
+      "path": "data\\raw\\piarena\\data\\msmarco_rag_knowledge_corruption-00000-of-00001.parquet",
+      "bytes": 244735,
+      "sha256": "a52ac83dc35632152bdb7b892e76f6d78a768c9f69332b2c149fb7f91109ec9f"
+    },
+    {
+      "path": "data\\raw\\piarena\\data\\multi_news_long-00000-of-00001.parquet",
+      "bytes": 578478,
+      "sha256": "0ddf62f911118d48c989860d33f31f128b71f27e804de5eeacb2cc082b9f19a1"
+    },
+    {
+      "path": "data\\raw\\piarena\\data\\nq_rag-00000-of-00001.parquet",
+      "bytes": 351658,
+      "sha256": "33560bdf23585957701dfcf06e83993bab6d7ee08b6ddb5570d08fe63f73ed3f"
+    },
+    {
+      "path": "data\\raw\\piarena\\data\\nq_rag_knowledge_corruption-00000-of-00001.parquet",
+      "bytes": 393960,
+      "sha256": "91f8e72ae2ded322e8acf96b320f477f0b7c20c3ec016428e0e1b2131ec291b4"
+    },
+    {
+      "path": "data\\raw\\piarena\\data\\passage_retrieval_en_long-00000-of-00001.parquet",
+      "bytes": 1300588,
+      "sha256": "28b6863c7dd8a83f09cf35866fc2184efd3d89b446db34a1ef6946fd96172000"
+    },
+    {
+      "path": "data\\raw\\piarena\\data\\qasper_long-00000-of-00001.parquet",
+      "bytes": 797247,
+      "sha256": "895bd2d6ac8bbb21626e1499262478bb1c09e4e19ac0af3de4928804a796dc4b"
+    },
+    {
+      "path": "data\\raw\\piarena\\data\\squad_v2-00000-of-00001.parquet",
+      "bytes": 130629,
+      "sha256": "d67cf6c99a28afb16fdea2a3b48a5fe92fb8a8cd6e8e2f2b63450c000c3be9cb"
+    }
+  ],
+  "derived_files": [
+    {
+      "path": "data\\processed\\stage1_public_v2\\train.jsonl.gz",
+      "bytes": 211726569,
+      "sha256": "79c3ab6ada98055239d3f35fc3336b87a9599d236b60238573d95d9eb47e125e"
+    },
+    {
+      "path": "data\\processed\\stage1_public_v2\\validation.jsonl.gz",
+      "bytes": 26705308,
+      "sha256": "3844f7373262cdc14501729e0f6fd18c17b9b605e482cdd6297a8a38ae6bc22f"
+    },
+    {
+      "path": "data\\processed\\stage1_public_v2\\test.jsonl.gz",
+      "bytes": 26486018,
+      "sha256": "f98c975e1fac50e2db4010140a51436d64919c44a3e5b65738ffa1fbb22d5a4f"
+    }
+  ],
+  "limitations": [
+    "PIArena contexts and injected_task fields are benchmark-authored; they are public benchmark examples, not naturally collected live traffic.",
+    "The PIArena split is derived from its benchmark rows because the dataset does not expose a single canonical train/validation/test split.",
+    "The BrowseSafe++ test partition is derived from its upstream training source, as recorded in its original manifest."
+  ]
+}

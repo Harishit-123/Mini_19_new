@@ -1,61 +1,17 @@
-# Mini_19 standalone agent patch
+# Mini_19 agent architecture notes
 
-This patch adds a bounded, multi-step Ollama agent that uses the existing
-`SecurityInterceptor` for every tool call. It does not modify either trained
-model, either dataset, or any threshold.
+The agent runs with the configured Gemini client. Tool proposals pass through
+`SecurityInterceptor`; registered local tools are not mislabeled as external
+content, while web search and fetched page results are screened before they
+are included in the next model request.
 
-## Files to add/replace
+Stage 1 uses the pinned public external-content corpus described in
+`data/processed/stage1_public_v2/README.md`. Its threshold is selected from
+validation data under a false-positive-rate limit. This is a benchmark result,
+not a guarantee for arbitrary live pages.
 
-- Replace `agent/agent.py` with this patch's multi-step controller.
-- Add `agent/demo_tools.py`.
-- Add `agent/runtime.py`.
-- Add `run_agent.py`.
-- Add `tests/test_standalone_agent.py`.
-
-Keep your existing `agent/tool_registry.py`, `agent/llm_client.py`,
-`security/interceptor.py`, `security/stage1_detector.py`,
-`security/risk_engine.py`, `security/context_feature_builder.py`,
-`security/feature_extractor.py`, and `security/policy_gateway.py`.
-
-## Run
-
-From the repository root, with the existing Python virtual environment active:
-
-```powershell
-pip install -r requirements.txt
-ollama serve
-ollama pull qwen2.5:7b
-python -m pytest tests/test_standalone_agent.py -q
-python run_agent.py
-```
-
-If Ollama is already running in the background, do not start a second server.
-
-The default artifact paths are the frozen Stage 1 and Stage 2 paths. Optional
-environment variables can override them:
-
-- `OLLAMA_BASE_URL` (default `http://localhost:11434`)
-- `OLLAMA_MODEL` (default `qwen2.5:7b`)
-- `OLLAMA_TIMEOUT` (default `180`)
-- `AGENT_MAX_STEPS` (default `4`, maximum `10`)
-- `STAGE1_MODEL_PATH`
-- `STAGE1_RESULTS_PATH`
-- `STAGE2_MODEL_PATH`
-- `SECURITY_LOG_PATH` (default `logs/security.jsonl`)
-
-## Security and evaluation caveats
-
-- Every requested tool call goes through the existing fail-closed interceptor.
-- Only two read-only demo tools are registered. No email, file-write, shell,
-  purchase, credential, or other consequential tool is provided.
-- A policy decision other than `ALLOW` does not execute the tool.
-- Tool observations are marked untrusted in the model prompt. The current
-  Stage 1 model was trained/evaluated on user-prompt text; this patch does not
-  claim that it detects arbitrary tool-output injections.
-- Stage 2's current synthetic training feature contract differs from the
-  runtime feature heuristics. Its output remains an experimental policy signal,
-  not a calibrated real-world risk probability.
-- The local knowledge base is a tiny demonstration fixture, not a project
-  document retriever.
-- The included tests use fake model/security components. They validate control
-  flow, not real model accuracy or end-to-end security efficacy.
+Synthetic Stage 2 training rows and artifacts have been removed. Stage 2 is a
+separate action-risk policy using the provisional weighted formula documented
+in `configs/project.yaml`; it is not a trained or empirically calibrated
+model. No public dataset reviewed so far provides verified action-level
+I/G/S/T/C values and ALLOW/REVIEW/BLOCK labels for this project.

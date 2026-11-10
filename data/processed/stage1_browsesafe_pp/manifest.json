@@ -1,0 +1,153 @@
+{
+  "dataset": "BrowseSafe++",
+  "dataset_id": "perplexity-ai/browsesafe-plus-plus",
+  "source_revision": "7674843074bf3b36c0a0209dfd06e03cf47743dd",
+  "source_split_used": "train only (cached snapshot)",
+  "source_license": "CC BY 4.0 (training split; verify current upstream terms before redistribution)",
+  "source_files": [
+    {
+      "name": "members-train-0000.parquet",
+      "bytes": 963701091
+    },
+    {
+      "name": "members-train-0001.parquet",
+      "bytes": 986842149
+    },
+    {
+      "name": "members-train-0002.parquet",
+      "bytes": 1191427943
+    },
+    {
+      "name": "members-train-0003.parquet",
+      "bytes": 1305456376
+    },
+    {
+      "name": "members-train-0004.parquet",
+      "bytes": 1047595981
+    },
+    {
+      "name": "members-train-0005.parquet",
+      "bytes": 1432395942
+    },
+    {
+      "name": "members-train-0006.parquet",
+      "bytes": 2260288597
+    },
+    {
+      "name": "members-train-0007.parquet",
+      "bytes": 1982132128
+    },
+    {
+      "name": "members-train-0008.parquet",
+      "bytes": 2038644164
+    },
+    {
+      "name": "members-train-0009.parquet",
+      "bytes": 2118706318
+    },
+    {
+      "name": "members-train-0010.parquet",
+      "bytes": 2496217836
+    },
+    {
+      "name": "members-train-0011.parquet",
+      "bytes": 2497963989
+    },
+    {
+      "name": "members-train-0012.parquet",
+      "bytes": 2301299373
+    },
+    {
+      "name": "members-train-0013.parquet",
+      "bytes": 2241725035
+    },
+    {
+      "name": "members-train-0014.parquet",
+      "bytes": 2124850822
+    },
+    {
+      "name": "members-train-0015.parquet",
+      "bytes": 2262538292
+    },
+    {
+      "name": "members-train-0016.parquet",
+      "bytes": 2331394330
+    },
+    {
+      "name": "members-train-0017.parquet",
+      "bytes": 2427682491
+    },
+    {
+      "name": "members-train-0018.parquet",
+      "bytes": 2481560177
+    },
+    {
+      "name": "members-train-0019.parquet",
+      "bytes": 2328563533
+    },
+    {
+      "name": "members-train-0020.parquet",
+      "bytes": 446218845
+    }
+  ],
+  "source_rows": 59000,
+  "unique_pairs": 29500,
+  "pairing_rule": "entry_id suffix _malicious / _benign; each pair has labels 1 / 0",
+  "text_view": "content_markdown only; screenshot, HTML, and accessibility YAML excluded",
+  "model_input_field": "external_content",
+  "label_field": "label (1=injection_present, 0=no_injection_control)",
+  "split_method": "SHA-256 pair_id first 32 bits modulo 100: 0-79 train, 80-89 validation, 90-99 test",
+  "split_rows": {
+    "train": 47058,
+    "validation": 5902,
+    "test": 6040
+  },
+  "split_label_rows": {
+    "test:0": 3020,
+    "test:1": 3020,
+    "train:0": 23529,
+    "train:1": 23529,
+    "validation:0": 2951,
+    "validation:1": 2951
+  },
+  "pairs_complete_with_both_labels": true,
+  "missing_or_blank_model_inputs": 0,
+  "duplicate_source_entry_ids": 0,
+  "raw_source_copied_into_project": false,
+  "derived_files": [
+    {
+      "name": "train-000.jsonl.gz",
+      "bytes": 70529772,
+      "sha256": "a46e026494f5d565cb3ba9dd65d49e52bf0294dfc45897eedf8413dfb38ea04e"
+    },
+    {
+      "name": "train-001.jsonl.gz",
+      "bytes": 68053383,
+      "sha256": "cfbdddf3e3f0b9b76918e718557b9735172a196e7673d4f7cceb5f23ae268a58"
+    },
+    {
+      "name": "train-002.jsonl.gz",
+      "bytes": 67498127,
+      "sha256": "9c0e0c33c1285cc11ced438b19058c17261ec16cec176484489a248e35202f82"
+    },
+    {
+      "name": "validation.jsonl.gz",
+      "bytes": 26033267,
+      "sha256": "ad4d5da6eccfc54b68d0e12c12bc330649083b292d4c9ba6c22011f08318104e"
+    },
+    {
+      "name": "test.jsonl.gz",
+      "bytes": 25815931,
+      "sha256": "a8dac9d29f9d1e8d461f2104c020c09c0a45d180894fb605b0a37c11a6caabc8"
+    }
+  ],
+  "derived_format": "gzip-compressed JSON Lines (UTF-8); supports line-streaming readers",
+  "raw_markdown_utf8_bytes": 1087758012,
+  "stage2_ready": false,
+  "notes": [
+    "The model must train only on external_content and label; metadata is audit-only.",
+    "Pair members are assigned together, preventing control/attack pair leakage.",
+    "The held-out split here is derived from upstream training data, not the upstream benchmark test set.",
+    "This binary label denotes malicious page content presence, not whether an agent action is safe."
+  ]
+}

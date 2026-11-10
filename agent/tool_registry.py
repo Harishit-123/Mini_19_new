@@ -9,7 +9,7 @@ _TOOL_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 _SCHEMA_KEYS = {
     "type", "properties", "required", "additionalProperties", "enum",
     "minLength", "maxLength", "minimum", "maximum", "pattern", "items",
-    "nullable",
+    "minItems", "maxItems", "nullable",
 }
 
 _SCHEMA_TYPES = {
@@ -72,7 +72,7 @@ def _check_schema(schema, path="parameters"):
         if not isinstance(schema["enum"], list) or not schema["enum"]:
             raise ValueError(f"{path}.enum must be a non-empty list")
 
-    for key in ("minLength", "maxLength"):
+    for key in ("minLength", "maxLength", "minItems", "maxItems"):
         if key in schema and (
             isinstance(schema[key], bool)
             or not isinstance(schema[key], int)
@@ -81,6 +81,13 @@ def _check_schema(schema, path="parameters"):
             raise ValueError(
                 f"{path}.{key} must be a non-negative integer"
             )
+
+    for lower, upper in (("minLength", "maxLength"), ("minItems", "maxItems")):
+        if lower in schema and upper in schema and schema[lower] > schema[upper]:
+            raise ValueError(f"{path}.{lower} cannot exceed {upper}")
+
+    if ("minItems" in schema or "maxItems" in schema) and schema_type != "array":
+        raise ValueError(f"{path}.minItems/maxItems are only valid for arrays")
 
     for key in ("minimum", "maximum"):
         if key in schema and (
@@ -111,6 +118,8 @@ class ToolSpec:
     # Tools receive no execution privilege by default.
     read_only: bool = False
     requires_approval: bool = True
+    # External web/file/API outputs are screened before they enter the model.
+    output_is_external: bool = True
 
 
 class ToolRegistry:
@@ -149,6 +158,9 @@ class ToolRegistry:
             raise ValueError(
                 "Tool requires_approval must be boolean"
             )
+
+        if not isinstance(spec.output_is_external, bool):
+            raise ValueError("Tool output_is_external must be boolean")
 
         if spec.parameters is not None:
             _check_schema(spec.parameters)

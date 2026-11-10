@@ -41,6 +41,28 @@ def test_numeric_bounds_rejected():
     with pytest.raises(ValueError, match="exceeds the maximum"):
         validate_tool_call("search", {"query": "weather", "limit": 11}, {"search"}, schema())
 
+def test_array_item_bounds_are_enforced():
+    parameters = {
+        "type": "object",
+        "properties": {
+            "values": {
+                "type": "array",
+                "items": {"type": "number"},
+                "minItems": 1,
+                "maxItems": 2,
+            },
+        },
+        "required": ["values"],
+        "additionalProperties": False,
+    }
+    registry = ToolRegistry()
+    registry.register(ToolSpec("stats", 0.05, lambda values: values, parameters=parameters))
+    assert validate_tool_call("stats", {"values": [1, 2]}, {"stats"}, parameters)
+    with pytest.raises(ValueError, match="fewer items"):
+        validate_tool_call("stats", {"values": []}, {"stats"}, parameters)
+    with pytest.raises(ValueError, match="maximum item count"):
+        validate_tool_call("stats", {"values": [1, 2, 3]}, {"stats"}, parameters)
+
 def test_no_schema_only_allows_empty_arguments():
     assert validate_tool_call("ping", {}, {"ping"})
     with pytest.raises(PermissionError, match="no argument schema"):

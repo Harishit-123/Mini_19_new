@@ -45,6 +45,7 @@ def registry():
             "required": [],
             "additionalProperties": False,
         },
+        output_is_external=False,
     ))
 
     return r

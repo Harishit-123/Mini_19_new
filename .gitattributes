@@ -8,3 +8,5 @@
 *.keras filter=lfs diff=lfs merge=lfs -text
 *.csv filter=lfs diff=lfs merge=lfs -text
 *.jsonl filter=lfs diff=lfs merge=lfs -text
+data/processed/stage1_public_v2/*.jsonl.gz filter=lfs diff=lfs merge=lfs -text
+data/processed/stage1_browsesafe_pp/*.jsonl.gz filter=lfs diff=lfs merge=lfs -text

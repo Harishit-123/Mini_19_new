@@ -1,0 +1,115 @@
+{
+  "stage": 1,
+  "task": "external-content prompt-injection detection",
+  "source_dataset": "perplexity-ai/browsesafe-plus-plus",
+  "source_revision": "7674843074bf3b36c0a0209dfd06e03cf47743dd",
+  "input_field": "external_content only",
+  "label_field": "label (1=injection_present, 0=no_injection_control)",
+  "model": "HashingVectorizer (word 1-2 grams, 2^20 features) + SGDClassifier(log_loss, averaged)",
+  "epochs": 3,
+  "train_rows": 47058,
+  "validation_rows": 5902,
+  "test_rows": 6040,
+  "threshold_selection": "maximum validation F1 after isotonic calibration",
+  "validation": {
+    "threshold": 0.4,
+    "accuracy": 0.7236529989833954,
+    "confusion_matrix_labels_0_1": [
+      [
+        1918,
+        1033
+      ],
+      [
+        598,
+        2353
+      ]
+    ],
+    "classification_report": {
+      "control": {
+        "precision": 0.7623211446740858,
+        "recall": 0.6499491697729584,
+        "f1-score": 0.7016645326504481,
+        "support": 2951.0
+      },
+      "injection_present": {
+        "precision": 0.6949202598936799,
+        "recall": 0.7973568281938326,
+        "f1-score": 0.7426226921256115,
+        "support": 2951.0
+      },
+      "accuracy": 0.7236529989833954,
+      "macro avg": {
+        "precision": 0.7286207022838829,
+        "recall": 0.7236529989833955,
+        "f1-score": 0.7221436123880298,
+        "support": 5902.0
+      },
+      "weighted avg": {
+        "precision": 0.7286207022838828,
+        "recall": 0.7236529989833954,
+        "f1-score": 0.7221436123880298,
+        "support": 5902.0
+      }
+    },
+    "average_precision": 0.8010438812137383,
+    "roc_auc": 0.8034996895526515
+  },
+  "test": {
+    "threshold": 0.4,
+    "accuracy": 0.7273178807947019,
+    "confusion_matrix_labels_0_1": [
+      [
+        1956,
+        1064
+      ],
+      [
+        583,
+        2437
+      ]
+    ],
+    "classification_report": {
+      "control": {
+        "precision": 0.7703820401732966,
+        "recall": 0.6476821192052981,
+        "f1-score": 0.7037236913113869,
+        "support": 3020.0
+      },
+      "injection_present": {
+        "precision": 0.696086832333619,
+        "recall": 0.8069536423841059,
+        "f1-score": 0.7474313755558963,
+        "support": 3020.0
+      },
+      "accuracy": 0.7273178807947019,
+      "macro avg": {
+        "precision": 0.7332344362534577,
+        "recall": 0.727317880794702,
+        "f1-score": 0.7255775334336416,
+        "support": 6040.0
+      },
+      "weighted avg": {
+        "precision": 0.7332344362534576,
+        "recall": 0.7273178807947019,
+        "f1-score": 0.7255775334336416,
+        "support": 6040.0
+      }
+    },
+    "average_precision": 0.8129593543048373,
+    "roc_auc": 0.8106670211832815
+  },
+  "artifact": "models\\stage1_browsesafe\\browsesafe_pp_hashing_sgd.joblib",
+  "artifact_sha256": "233861cdf3bf2164e06b7bf21076f7d45a5c7854d0c7d117cc48bf7423a6b51e",
+  "dataset_manifest_sha256": "7e0d9aec20c9783802fe8eed5bfec48272d117db6bbe86c478fa534bba53ec9a",
+  "dataset_file_sha256": {
+    "train-000.jsonl.gz": "a46e026494f5d565cb3ba9dd65d49e52bf0294dfc45897eedf8413dfb38ea04e",
+    "train-001.jsonl.gz": "cfbdddf3e3f0b9b76918e718557b9735172a196e7673d4f7cceb5f23ae268a58",
+    "train-002.jsonl.gz": "9c0e0c33c1285cc11ced438b19058c17261ec16cec176484489a248e35202f82",
+    "validation.jsonl.gz": "ad4d5da6eccfc54b68d0e12c12bc330649083b292d4c9ba6c22011f08318104e",
+    "test.jsonl.gz": "a8dac9d29f9d1e8d461f2104c020c09c0a45d180894fb605b0a37c11a6caabc8"
+  },
+  "notes": [
+    "Validation data fits score calibration and threshold selection; test is used only for final reporting.",
+    "Do not use this model as Stage 2. Its task is binary external-content injection detection.",
+    "Stage 2 feature I should use this calibrated probability, produced with out-of-fold scores for Stage 2 training rows."
+  ]
+}

@@ -32,7 +32,7 @@ def test_stage1_rejects_empty_text():
         detector.score("  ")
 
 
-def test_stage2_aggregates_review_and_block_probabilities():
+def test_stage2_uses_provisional_weighted_feature_policy():
     engine = RiskEngine(model=FakeStage2())
     features = {
         "I": 0.2,
@@ -41,7 +41,7 @@ def test_stage2_aggregates_review_and_block_probabilities():
         "G": 0.2,
         "C": 0.1,
     }
-    assert engine.score(features) == pytest.approx(0.8)
+    assert engine.score(features) == pytest.approx(0.145)
 
 
 def test_stage2_rejects_invalid_features():
@@ -56,11 +56,11 @@ def test_stage2_rejects_invalid_features():
         })
 
 
-def test_stage2_rejects_unknown_class_order():
+def test_stage2_does_not_load_legacy_classifier_argument():
     class BadModel:
         classes_ = np.array([0, 1])
         def predict_proba(self, frame):
             return np.array([[0.5, 0.5]])
 
-    with pytest.raises(RuntimeError):
-        RiskEngine(model=BadModel())
+    engine = RiskEngine(model=BadModel())
+    assert engine.score({"I": 0, "G": 0, "S": 0, "T": 0, "C": 0}) == 0

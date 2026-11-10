@@ -52,6 +52,7 @@ def test_flagged_external_content_is_blocked_before_llm():
         "flagged_chunks": 1,
         "max_injection_score": 0.9883,
         "threshold": 0.5,
+        "high_confidence_signal": True,
     })
 
     agent, client = make_agent(detector)
@@ -88,7 +89,7 @@ def test_clean_external_content_reaches_llm():
     assert client.calls == 1
 
 
-def test_detector_unavailable_blocks_external_content():
+def test_detector_unavailable_returns_security_error_and_holds_content():
     agent, client = make_agent(None)
 
     result = agent.run(
@@ -96,11 +97,11 @@ def test_detector_unavailable_blocks_external_content():
         external_content="Some external content with enough words.",
     )
 
-    assert result["status"] == "BLOCKED"
+    assert result["status"] == "SECURITY_ERROR"
     assert client.calls == 0
 
 
-def test_detector_error_blocks_external_content():
+def test_detector_error_returns_security_error_and_holds_content():
     detector = FakeDetector(error="Model loading failed")
     agent, client = make_agent(detector)
 
@@ -109,11 +110,11 @@ def test_detector_error_blocks_external_content():
         external_content="Some external content with enough words.",
     )
 
-    assert result["status"] == "BLOCKED"
+    assert result["status"] == "SECURITY_ERROR"
     assert client.calls == 0
 
 
-def test_zero_scored_chunks_fail_closed():
+def test_zero_scored_documents_fail_closed():
     detector = FakeDetector({
         "status": "completed",
         "chunks_scored": 0,
@@ -129,7 +130,7 @@ def test_zero_scored_chunks_fail_closed():
         external_content="Short content.",
     )
 
-    assert result["status"] == "BLOCKED"
+    assert result["status"] == "SECURITY_ERROR"
     assert client.calls == 0
 
 
