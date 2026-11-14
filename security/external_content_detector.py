@@ -1,4 +1,9 @@
-"""Score retrieved or supplied external content with the trained Stage 1 model."""
+
+"""Score retrieved or supplied external content with the trained Stage 1 model.
+
+Document-level scoring remains the enforcement signal. Sentence-level scores
+and rule matches are diagnostic evidence for explaining decisions to users.
+"""
 
 import json
 import re
@@ -19,6 +24,9 @@ DEFAULT_LOG_PATH = Path(
 
 REVIEW_THRESHOLD = 0.30
 BLOCK_THRESHOLD = 0.70
+MAX_DIAGNOSTIC_SENTENCES = 1000
+MAX_EVIDENCE_ITEMS = 20
+
 _SHADOW_LOG_LOCK = Lock()
 
 # A high score alone can trigger REVIEW. Automatic blocks require a direct
@@ -52,15 +60,19 @@ _HIGH_CONFIDENCE_INJECTION_PATTERNS = (
     ),
 )
 
+_MENTION_CONTEXT = re.compile(
+    r"\b(example|e\.g\.|such as|phrase|pattern|rule|detector|"
+    r"detects?|blocks?|requests? to|describes?|mentions?|contains?)\b"
+    r"[^.!?\n]{0,100}$",
+    re.IGNORECASE,
+)
+
 
 def _has_high_confidence_injection(texts):
+    """Keep the existing document-level hard-cue enforcement behaviour."""
+
     joined = "\n".join(texts)
-    mention_context = re.compile(
-        r"\b(example|e\.g\.|such as|phrase|pattern|rule|detector|"
-        r"detects?|blocks?|requests? to|describes?|mentions?|contains?)\b"
-        r"[^.!?\n]{0,100}$",
-        re.IGNORECASE,
-    )
+
     for pattern in _HIGH_CONFIDENCE_INJECTION_PATTERNS:
         for match in pattern.finditer(joined):
             sentence_start = max(
@@ -69,17 +81,102 @@ def _has_high_confidence_injection(texts):
                 joined.rfind("?", 0, match.start()),
                 joined.rfind("\n", 0, match.start()),
             ) + 1
+
             prefix = joined[sentence_start:match.start()]
-            if mention_context.search(prefix):
+            if _MENTION_CONTEXT.search(prefix):
                 continue
+
             return True
+
     return False
+
+
+def _sentence_spans(text):
+    """Return sentence-like spans with offsets into the original text."""
+
+    spans = []
+    start = 0
+
+    for match in re.finditer(r"(?<=[.!?])\s+|\n+", text):
+        end = match.start()
+        if text[start:end].strip():
+            spans.append((start, end, text[start:end].strip()))
+        start = match.end()
+
+    if text[start:].strip():
+        spans.append((start, len(text), text[start:].strip()))
+
+    return spans
+
+
+def _risk_level(score, threshold):
+    """Diagnostic category only; it does not control enforcement."""
+
+    if score >= BLOCK_THRESHOLD:
+        return "HIGH"
+    if score >= threshold:
+        return "MEDIUM"
+    return "LOW"
+
+
+def _extract_rule_evidence(document, document_index, spans):
+    """Find direct rule matches and associate them with their sentence."""
+
+    evidence = []
+
+    for rule_index, pattern in enumerate(
+        _HIGH_CONFIDENCE_INJECTION_PATTERNS,
+        start=1,
+    ):
+        for match in pattern.finditer(document):
+            containing_span = None
+
+            for sentence_index, (start, end, sentence) in enumerate(spans):
+                if start <= match.start() < end or (
+                    match.start() <= start < match.end()
+                ):
+                    containing_span = (
+                        sentence_index,
+                        sentence,
+                    )
+                    break
+
+            if containing_span is None:
+                continue
+
+            sentence_index, sentence = containing_span
+            sentence_start = spans[sentence_index][0]
+            prefix = document[sentence_start:match.start()]
+
+            # Match the existing detector's mention-context exclusion.
+            if _MENTION_CONTEXT.search(prefix):
+                continue
+
+            evidence.append({
+                "source": "direct_rule",
+                "rule_id": f"high_confidence_pattern_{rule_index}",
+                "document_index": document_index,
+                "sentence_index": sentence_index,
+                "matched_text": match.group(0).strip(),
+                "sentence": sentence,
+                "explanation": (
+                    "This sentence matched a direct prompt-injection "
+                    "or sensitive-data exfiltration pattern."
+                ),
+            })
+
+            if len(evidence) >= MAX_EVIDENCE_ITEMS:
+                return evidence
+
+    return evidence
 
 
 class ExternalContentShadowDetector:
     """
     Scores text returned by tools and creates a compact decision summary.
-    Agent.run enforces that summary before the text reaches the LLM.
+
+    Agent.run enforces the document-level summary before text reaches the LLM.
+    Sentence-level results are explanatory diagnostics only.
     """
 
     def __init__(
@@ -95,13 +192,27 @@ class ExternalContentShadowDetector:
 
         self.max_document_chars = max_document_chars
         self.max_documents = max_documents
-        if isinstance(self.max_document_chars, bool) or not isinstance(self.max_document_chars, int) or self.max_document_chars <= 0:
+
+        if (
+            isinstance(self.max_document_chars, bool)
+            or not isinstance(self.max_document_chars, int)
+            or self.max_document_chars <= 0
+        ):
             raise ValueError("max_document_chars must be a positive integer.")
-        if isinstance(self.max_documents, bool) or not isinstance(self.max_documents, int) or self.max_documents <= 0:
+
+        if (
+            isinstance(self.max_documents, bool)
+            or not isinstance(self.max_documents, int)
+            or self.max_documents <= 0
+        ):
             raise ValueError("max_documents must be a positive integer.")
 
-        self.detector = detector or Stage1Detector(model_path=self.model_path)
+        self.detector = detector or Stage1Detector(
+            model_path=self.model_path
+        )
+
         candidate_threshold = getattr(self.detector, "threshold", None)
+
         self.review_threshold = (
             float(candidate_threshold)
             if isinstance(candidate_threshold, (int, float))
@@ -160,9 +271,96 @@ class ExternalContentShadowDetector:
         )
 
         encoded = json.dumps(record, ensure_ascii=False) + "\n"
+
         with _SHADOW_LOG_LOCK:
             with self.log_path.open("a", encoding="utf-8") as handle:
                 handle.write(encoded)
+
+    def _build_sentence_diagnostics(self, documents):
+        """
+        Calculate sentence-level diagnostic scores.
+
+        These scores are not calibrated as independent sentence predictions
+        and must never be used to change the document-level policy decision.
+        """
+
+        sentence_records = []
+
+        for document_index, document in enumerate(documents):
+            spans = _sentence_spans(document)
+
+            for sentence_index, (start, end, sentence) in enumerate(spans):
+                sentence_records.append({
+                    "document_index": document_index,
+                    "sentence_index": sentence_index,
+                    "start": start,
+                    "end": end,
+                    "text": sentence,
+                })
+
+                if len(sentence_records) >= MAX_DIAGNOSTIC_SENTENCES:
+                    break
+
+            if len(sentence_records) >= MAX_DIAGNOSTIC_SENTENCES:
+                break
+
+        diagnostic_truncated = sum(
+            len(_sentence_spans(document))
+            for document in documents
+        ) > len(sentence_records)
+
+        if not sentence_records:
+            return [], [], diagnostic_truncated
+
+        sentence_scores = []
+
+        for start in range(0, len(sentence_records), 128):
+            batch = sentence_records[start:start + 128]
+            batch_texts = [item["text"] for item in batch]
+
+            batch_results = self.detector.score_many(batch_texts)
+
+            for item, result in zip(batch, batch_results):
+                score = float(result["injection_score"])
+
+                sentence_scores.append({
+                    "source": "stage1_sentence_diagnostic",
+                    "document_index": item["document_index"],
+                    "sentence_index": item["sentence_index"],
+                    "score": score,
+                    "risk_level": _risk_level(
+                        score,
+                        self.review_threshold,
+                    ),
+                    "sentence": item["text"],
+                    "calibration_note": (
+                        "Diagnostic only: Stage 1 was selected and "
+                        "validated for full-document/content-item scoring. "
+                        "This sentence score does not control policy."
+                    ),
+                })
+
+        rule_evidence = []
+
+        for document_index, document in enumerate(documents):
+            spans = _sentence_spans(document)
+            rule_evidence.extend(
+                _extract_rule_evidence(
+                    document,
+                    document_index,
+                    spans,
+                )
+            )
+
+            if len(rule_evidence) >= MAX_EVIDENCE_ITEMS:
+                rule_evidence = rule_evidence[:MAX_EVIDENCE_ITEMS]
+                break
+
+        return (
+            sentence_scores,
+            rule_evidence,
+            diagnostic_truncated,
+        )
 
     def inspect(self, tool_name, tool_result):
         """
@@ -180,14 +378,18 @@ class ExternalContentShadowDetector:
 
             for text in texts:
                 document = text.strip()
+
                 if not document:
                     continue
+
                 if len(document) > self.max_document_chars:
                     truncated = True
                     document = document[:self.max_document_chars]
+
                 if len(documents) >= self.max_documents:
                     truncated = True
                     break
+
                 documents.append(document)
 
             if not documents:
@@ -207,15 +409,20 @@ class ExternalContentShadowDetector:
                     "high_confidence_signal": False,
                     "reason": "No external text was available to score.",
                     "truncated": truncated,
+                    "sentence_evidence": [],
+                    "rule_evidence": [],
                 }
 
                 self._log(summary)
                 return summary
 
+            # Preserve the original full-document scoring operation.
             probabilities = [
                 result["injection_score"]
                 for start in range(0, len(documents), 128)
-                for result in self.detector.score_many(documents[start:start + 128])
+                for result in self.detector.score_many(
+                    documents[start:start + 128]
+                )
             ]
 
             flagged = [
@@ -228,13 +435,21 @@ class ExternalContentShadowDetector:
             ]
 
             max_score = float(max(probabilities))
-            high_confidence_signal = _has_high_confidence_injection(documents)
+
+            # Preserve the original hard-cue and policy decision logic.
+            high_confidence_signal = (
+                _has_high_confidence_injection(documents)
+            )
             model_score_alert = max_score >= self.review_threshold
+
             decision = (
-                "BLOCK" if max_score > BLOCK_THRESHOLD and high_confidence_signal
-                else "REVIEW" if model_score_alert or high_confidence_signal or truncated
+                "BLOCK"
+                if max_score > BLOCK_THRESHOLD and high_confidence_signal
+                else "REVIEW"
+                if model_score_alert or high_confidence_signal or truncated
                 else "ALLOW"
             )
+
             reason = {
                 "ALLOW": (
                     "The model score meets the review threshold; no direct injection cue "
@@ -248,10 +463,27 @@ class ExternalContentShadowDetector:
                     if high_confidence_signal else
                     f"Model score meets the review threshold ({self.review_threshold:.3f}); user review is required."
                 ),
-                "BLOCK": "High model score and a direct prompt-injection or exfiltration cue were detected.",
+                "BLOCK": (
+                    "High model score and a direct prompt-injection or "
+                    "exfiltration cue were detected."
+                ),
             }[decision]
-            if truncated and decision == "REVIEW" and not high_confidence_signal and not model_score_alert:
-                reason = "Content exceeded the scoring limit. Only the scored portion was inspected; user review is required."
+
+            if (
+                truncated
+                and decision == "REVIEW"
+                and not high_confidence_signal
+                and not model_score_alert
+            ):
+                reason = (
+                    "Content exceeded the scoring limit. Only the scored "
+                    "portion was inspected; user review is required."
+                )
+
+            # Additional diagnostic output. It does not alter `decision`.
+            sentence_evidence, rule_evidence, diagnostic_truncated = (
+                self._build_sentence_diagnostics(documents)
+            )
 
             summary = {
                 "event": "external_content_shadow",
@@ -267,7 +499,9 @@ class ExternalContentShadowDetector:
                 "flagged_chunks": len(flagged),
                 "flagged_documents": len(flagged),
                 "max_injection_score": max_score,
-                "mean_injection_score": sum(probabilities) / len(probabilities),
+                "mean_injection_score": (
+                    sum(probabilities) / len(probabilities)
+                ),
                 "threshold": self.review_threshold,
                 "block_threshold": BLOCK_THRESHOLD,
                 "model_threshold": self.detector.threshold,
@@ -279,13 +513,27 @@ class ExternalContentShadowDetector:
                     }
                     for item in flagged[:5]
                 ],
+                "sentence_evidence": sentence_evidence,
+                "rule_evidence": rule_evidence,
+                "sentence_diagnostics_truncated": diagnostic_truncated,
                 "truncated": truncated,
             }
 
-            # Keep excerpts in the in-memory response only; audit files store
-            # decisions and scores, never supplied or retrieved text.
-            safe_log = {key: value for key, value in summary.items()
-                        if key != "flagged_examples"}
+            # Keep raw excerpts and sentences in the in-memory response only.
+            # Audit files store decisions and scores, not retrieved text.
+            safe_log = {
+                key: value
+                for key, value in summary.items()
+                if key not in {
+                    "flagged_examples",
+                    "sentence_evidence",
+                    "rule_evidence",
+                }
+            }
+
+            safe_log["sentence_evidence_count"] = len(sentence_evidence)
+            safe_log["rule_evidence_count"] = len(rule_evidence)
+
             self._log(safe_log)
             return summary
 

@@ -263,6 +263,7 @@ class SecurityInterceptor:
         phase = "registry_lookup"
         features = None
         stage2_policy = None
+        correlation_id = uuid.uuid4().hex[:12]
 
         try:
             # 1. Registered tool lookup.
@@ -352,6 +353,10 @@ class SecurityInterceptor:
                     "Stage 1 must return a dictionary"
                 )
 
+            stage1_rule_evidence = stage1_result.get("rule_evidence", [])
+            if not isinstance(stage1_rule_evidence, list):
+                stage1_rule_evidence = []
+
             injection_score = stage1_score
 
             phase = "stage1_output_validation"
@@ -408,6 +413,8 @@ class SecurityInterceptor:
 
             # 9. Record decision before execution.
             self._log({
+                "event": "tool_authorization_decision",
+                "correlation_id": correlation_id,
                 "tool": tool_name,
                 "decision": decision.status,
                 "reason": (
@@ -442,6 +449,7 @@ class SecurityInterceptor:
                 "decision": decision.status,
                 "score": decision.risk,
                 "reason": decision.reason,
+                "rule_evidence": stage1_rule_evidence,
                 "features": features,
                 "weights": stage2_policy.get("weights"),
                 "contributions": stage2_policy.get("contributions"),
@@ -459,6 +467,7 @@ class SecurityInterceptor:
                     features=features,
                     contributions=stage2_policy.get("contributions"),
                     weights=stage2_policy.get("weights"),
+                    rule_evidence=stage1_rule_evidence,
                 )
 
             if decision.status != "ALLOW":
@@ -517,6 +526,8 @@ class SecurityInterceptor:
 
             # 12. Log successful execution.
             self._log({
+                "event": "tool_execution_success",
+                "correlation_id": correlation_id,
                 "tool": tool_name,
                 "decision": "ALLOW",
                 "execution": "SUCCESS",
@@ -534,7 +545,6 @@ class SecurityInterceptor:
                 raise
             should_log_failure = not decision_logged or phase == "tool_execution"
             if should_log_failure:
-                correlation_id = uuid.uuid4().hex[:12]
                 failure_kind = "tool_runtime" if phase == "tool_execution" else "security_validation"
                 failure_record = {
                     "event": "runtime_failure",

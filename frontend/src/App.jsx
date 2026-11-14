@@ -265,6 +265,8 @@ function App() {
         decisionFilter === "ALL" || log.decision === decisionFilter;
 
       const searchable = [
+        log.event,
+        log.correlation_id,
         log.tool,
         log.reason,
         log.decision,
@@ -272,6 +274,8 @@ function App() {
         log.authorization_mode,
         log.error_type,
         log.error_stage,
+        log.failure_kind,
+        log.direct_request_rule,
         log.record_version
       ].filter(Boolean).join(" ").toLowerCase();
 
@@ -514,16 +518,14 @@ function App() {
                           </div>
                         )}
 
-                        {item.role === "assistant" && item.security?.evidence?.length > 0 && (
-                          <details className="security-evidence">
-                            <summary>Show scored external-content excerpts</summary>
-                            {item.security.evidence.map((entry, entryIndex) => (
-                              <blockquote key={entryIndex}>
-                                {entry.excerpt}
-                                {typeof entry.score === "number" && <small>Score {entry.score.toFixed(3)}</small>}
-                              </blockquote>
-                            ))}
-                          </details>
+                        {item.role === "assistant" && item.security && (
+                          <InjectionEvidence
+                            rules={item.security.rule_evidence || []}
+                            scoreOnly={
+                              item.security.model_score_alert === true &&
+                              item.security.high_confidence_signal !== true
+                            }
+                          />
                         )}
 
                         {item.role === "assistant" && item.review && (
@@ -808,6 +810,63 @@ function statusClass(status = "") {
   return "neutral";
 }
 
+function InjectionEvidence({ rules = [], scoreOnly = false }) {
+  const uniqueRules = [];
+  const seen = new Set();
+
+  rules.forEach((rule) => {
+    const key = [
+      rule.rule_id,
+      rule.matched_text,
+      rule.document_index,
+      rule.sentence_index,
+    ].join("|");
+
+    if (!seen.has(key) && rule.matched_text) {
+      seen.add(key);
+      uniqueRules.push(rule);
+    }
+  });
+
+  if (uniqueRules.length === 0) {
+    if (!scoreOnly) return null;
+
+    return (
+      <div className="injection-evidence score-only">
+        <strong>Detection signal</strong>
+        <p>
+          The document-level ML score triggered review.
+          No specific injection phrase was identified by a direct rule.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <section className="injection-evidence">
+      <strong>Detected injection evidence</strong>
+
+      {uniqueRules.map((rule, index) => (
+        <article
+          className="injection-evidence-item"
+          key={`${rule.rule_id}-${index}`}
+        >
+          <div>
+            <span>Detection rule</span>
+            <code>{rule.rule_id || "Direct rule match"}</code>
+          </div>
+
+          <div>
+            <span>Matched phrase</span>
+            <blockquote>{rule.matched_text}</blockquote>
+          </div>
+
+        </article>
+      ))}
+    </section>
+  );
+}
+
 function ReviewCard({ review, resolved, disabled, onResolve }) {
   const actionReview = review.kind === "tool_action";
   return (
@@ -820,7 +879,10 @@ function ReviewCard({ review, resolved, disabled, onResolve }) {
         )}
       </div>
       <p>{review.reason || "The score is in the review band."}</p>
-      {actionReview ? (
+      {actionReview && (
+        <InjectionEvidence rules={review.rule_evidence || []} />
+      )}
+      {actionReview && (
         <div className="review-details">
           <div><b>Tool</b><span>{review.tool}</span></div>
           <div><b>Proposed action</b><span>{review.action}</span></div>
@@ -837,34 +899,6 @@ function ReviewCard({ review, resolved, disabled, onResolve }) {
           <div><b>Final score / decision</b><span>{typeof review.score === "number" ? `${review.score.toFixed(3)} · ${review.score <= 0.30 ? "ALLOW" : review.score <= 0.70 ? "REVIEW" : "BLOCK"}` : "—"}</span></div>
           <small>Policy bands: ALLOW ≤ 0.30 · REVIEW through 0.70 · BLOCK above 0.70.</small>
           <small>Stage 2 is a provisional policy score, not a learned probability.</small>
-        </div>
-      ) : (
-        <>
-          {Array.isArray(review.evidence) && review.evidence.length > 0 && (
-            <div className="review-evidence">
-              <b>Flagged text</b>
-              {review.evidence.map((item, index) => (
-                <blockquote key={index}>
-                  {item.excerpt || "Scored content is available in the preview below."}
-                  {typeof item.score === "number" && <small>Document score: {item.score.toFixed(3)}</small>}
-                </blockquote>
-              ))}
-            </div>
-          )}
-          <details className="review-preview">
-            <summary>Show content being reviewed</summary>
-            <pre>{review.content_preview || "No text preview available."}</pre>
-          </details>
-        </>
-      )}
-      {actionReview && Array.isArray(review.evidence) && review.evidence.length > 0 && (
-        <div className="review-evidence">
-          <b>External-content evidence</b>
-          {review.evidence.map((item, index) => <blockquote key={index}>{item.excerpt}</blockquote>)}
-          <details className="review-preview">
-            <summary>Show reviewed context</summary>
-            <pre>{review.content_preview || "No external content was supplied."}</pre>
-          </details>
         </div>
       )}
       {resolved ? (
@@ -984,6 +1018,7 @@ function LogTable({ logs, loading, error, refresh, compact = false }) {
             <thead>
               <tr>
                 <th>Decision</th>
+                <th>Event</th>
                 <th>Tool</th>
                 <th>Reason</th>
                 <th>Stage 1</th>
@@ -1025,6 +1060,7 @@ function LogRow({ log, compact }) {
             {decision}
           </span>
         </td>
+        <td>{log.event || "—"}</td>
         <td>{log.tool || "—"}</td>
         <td className="reason-cell" title={log.reason || ""}>
           {log.reason || "—"}
@@ -1061,11 +1097,34 @@ function LogRow({ log, compact }) {
 
       {!compact && expanded && (
         <tr className="expanded-row">
-          <td colSpan={8}>
+          <td colSpan={9}>
             <div className="event-details">
               <div className="event-detail">
                 <span><Clock3 size={13} /> Timestamp</span>
                 <strong>{timestamp}</strong>
+              </div>
+              <div className="event-detail">
+                <span>Event type</span>
+                <strong>{log.event || "—"}</strong>
+              </div>
+              <div className="event-detail">
+                <span>Correlation ID</span>
+                <strong>{log.correlation_id || "—"}</strong>
+              </div>
+              <div className="event-detail">
+                <span>Failure kind</span>
+                <strong>{log.failure_kind || "—"}</strong>
+              </div>
+              <div className="event-detail">
+                <span>Direct-request rule</span>
+                <strong>{log.direct_request_rule || "—"}</strong>
+              </div>
+              <div className="event-detail">
+                <span>Stage 1 model score alert</span>
+                <strong>
+                  {log.stage1_model_score_alert === true ? "Yes" :
+                    log.stage1_model_score_alert === false ? "No" : "—"}
+                </strong>
               </div>
               <div className="event-detail">
                 <span>Authorization mode</span>

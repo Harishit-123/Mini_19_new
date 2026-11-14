@@ -20,14 +20,25 @@ class Decision:
 class ReviewRequired(PermissionError):
     """A proposed action is held until the user approves or declines it."""
 
-    def __init__(self, decision, *, probabilities=None, features=None,
-                 contributions=None, weights=None):
+    def __init__(
+        self,
+        decision,
+        *,
+        probabilities=None,
+        features=None,
+        contributions=None,
+        weights=None,
+        rule_evidence=None,
+    ):
         super().__init__(f"Not executed: {decision.status}")
         self.decision = decision
         self.probabilities = probabilities
         self.features = features
         self.contributions = contributions or {}
         self.weights = weights or {}
+        self.rule_evidence = (
+            rule_evidence if isinstance(rule_evidence, list) else []
+        )
 
 
 class PolicyGateway:

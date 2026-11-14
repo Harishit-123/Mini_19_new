@@ -647,8 +647,7 @@ class Agent:
                             "tool": tool_name,
                             "action": proposal["proposed_action"],
                             "arguments": arguments,
-                            "evidence": inspection.get("evidence", []),
-                            "content_preview": known_external_content[:1800],
+                            "rule_evidence": exc.rule_evidence,
                             "features": exc.features,
                         },
                         "_pending_review": {
@@ -992,7 +991,13 @@ class Agent:
                 "high_confidence_signal": high_confidence_signal,
                 "model_score_alert": model_score_alert,
                 "scoring_unit": result.get("scoring_unit", "full_document_or_content_item"),
-                "evidence": result.get("flagged_examples", []),
+                # Only exact matches from deterministic injection rules.
+                # Do not expose document excerpts or sentence-level ML diagnostics.
+                "rule_evidence": (
+                    result.get("rule_evidence", [])
+                    if isinstance(result.get("rule_evidence"), list)
+                    else []
+                ),
             })
 
         except Exception as exc:
@@ -1011,10 +1016,13 @@ class Agent:
     def _review_summary(inspection, external_content):
         return {
             "kind": "external_content",
-            "score": inspection.get("score", inspection.get("max_injection_score")),
+            "score": inspection.get(
+                "score",
+                inspection.get("max_injection_score"),
+            ),
             "reason": inspection.get("reason"),
-            "evidence": inspection.get("evidence", []),
-            "content_preview": external_content[:1800],
+            # Compact, exact rule matches only.
+            "rule_evidence": inspection.get("rule_evidence", []),
         }
 
     def resolve_review(self, pending, *, approved):

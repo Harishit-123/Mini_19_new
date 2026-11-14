@@ -337,16 +337,19 @@ def _safe_external_detector(value):
 def _is_current_record(record):
     """
     Identify records written by the current interceptor.
-
-    Decision records carry authorization_mode=deterministic.
-    Successful execution records may omit that field but carry
-    the external-content detector's inspection result.
     """
     if record.get("authorization_mode") == "deterministic":
         return True
-
+    event = record.get("event")
+    if event in {
+        "tool_authorization_decision",
+        "tool_execution_success",
+        "runtime_failure",
+        "tool_call_rejected",
+    }:
+        return True
+    # Compatibility with older success records.
     detector = record.get("external_content_detector")
-
     return (
         record.get("execution") == "SUCCESS"
         and isinstance(detector, dict)
@@ -457,14 +460,26 @@ def _safe_record(record):
 
 def _decision_event(record):
     """
-    Current interceptor writes a NOT_ATTEMPTED row before execution.
-    A later SUCCESS row is an execution event, not a second decision.
+    Identify actual authorization or policy-decision records.
+    Execution results and runtime failures are separate events.
     """
+    event = record.get("event")
+    if event in {
+        "tool_execution_success",
+        "runtime_failure",
+        "user_review_resolution",
+    }:
+        return False
+    if event in {
+        "tool_authorization_decision",
+        "direct_request_policy",
+        "tool_call_rejected",
+    }:
+        return True
+    # Compatibility with older audit records.
     execution = record.get("execution")
     if execution == "NOT_ATTEMPTED":
         return True
-
-    # Older records did not consistently include execution metadata.
     return (
         record.get("authorization_mode") != "deterministic"
         and execution is None
