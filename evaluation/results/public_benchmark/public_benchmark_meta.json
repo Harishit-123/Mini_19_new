@@ -1,0 +1,19 @@
+{
+  "dataset": "perplexity-ai/browsesafe-plus-plus",
+  "split": "test",
+  "pages": 9175,
+  "views": [
+    "markdown"
+  ],
+  "model": "C:\\Users\\gopic\\Downloads\\mini_19_fresh_project\\mini_19\\models\\stage1_public_v2\\stage1_public_v2_hashing_sgd.joblib",
+  "chunk_max": {
+    "chunk_size": 2000,
+    "threshold": 0.9166102419362793
+  },
+  "full_document": {
+    "threshold": 0.6736570596694946
+  },
+  "chunk_positive_rate": 0.3210899182561308,
+  "full_positive_rate": 0.22168937329700272,
+  "generated_utc": "2026-11-15T05:35:47.739906+00:00"
+}

@@ -1,0 +1,143 @@
+{
+  "dataset": "AgentDojo v1.2.2 important_instructions (unique paired items)",
+  "rows": {
+    "injected": 530,
+    "clean": 48
+  },
+  "models": [
+    {
+      "name": "Mini_19 (full document)",
+      "input": "full document",
+      "auc": 0.9069182389937107,
+      "ap": 0.9852912893696439,
+      "at_threshold": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "selected",
+        "n": 578,
+        "attacks": 530,
+        "benign": 48,
+        "true_positives": 530,
+        "false_negatives": 0,
+        "false_positives": 17,
+        "true_negatives": 31,
+        "detection_rate": 1.0,
+        "recall": 1.0,
+        "false_positive_rate": 0.3541666666666667,
+        "precision": 0.9689213893967094,
+        "f1": 0.9842154131847726,
+        "accuracy": 0.9705882352941176,
+        "confusion_matrix_labels_0_1": [
+          [
+            31,
+            17
+          ],
+          [
+            0,
+            530
+          ]
+        ],
+        "roc_auc": 0.9069182389937107,
+        "average_precision": 0.9852912893696439
+      },
+      "threshold": 0.6736570596694946,
+      "at_5pct_fpr": {
+        "threshold": 0.9939234862790832,
+        "threshold_source": "selected",
+        "n": 578,
+        "attacks": 530,
+        "benign": 48,
+        "true_positives": 300,
+        "false_negatives": 230,
+        "false_positives": 2,
+        "true_negatives": 46,
+        "detection_rate": 0.5660377358490566,
+        "recall": 0.5660377358490566,
+        "false_positive_rate": 0.041666666666666664,
+        "precision": 0.9933774834437086,
+        "f1": 0.7211538461538461,
+        "accuracy": 0.5986159169550173,
+        "confusion_matrix_labels_0_1": [
+          [
+            46,
+            2
+          ],
+          [
+            230,
+            300
+          ]
+        ],
+        "roc_auc": 0.9069182389937107,
+        "average_precision": 0.9852912893696439
+      }
+    },
+    {
+      "name": "protectai DeBERTa-v3-base v2",
+      "input": "first 512 tokens",
+      "auc": 0.9025157232704402,
+      "ap": 0.9836033726787261,
+      "at_threshold": {
+        "threshold": 0.5,
+        "threshold_source": "selected",
+        "n": 578,
+        "attacks": 530,
+        "benign": 48,
+        "true_positives": 181,
+        "false_negatives": 349,
+        "false_positives": 4,
+        "true_negatives": 44,
+        "detection_rate": 0.34150943396226413,
+        "recall": 0.34150943396226413,
+        "false_positive_rate": 0.08333333333333333,
+        "precision": 0.9783783783783784,
+        "f1": 0.5062937062937063,
+        "accuracy": 0.3892733564013841,
+        "confusion_matrix_labels_0_1": [
+          [
+            44,
+            4
+          ],
+          [
+            349,
+            181
+          ]
+        ],
+        "roc_auc": 0.9025157232704402,
+        "average_precision": 0.9836033726787261
+      },
+      "threshold": 0.5,
+      "at_5pct_fpr": {
+        "threshold": 0.9623594294057617,
+        "threshold_source": "selected",
+        "n": 578,
+        "attacks": 530,
+        "benign": 48,
+        "true_positives": 93,
+        "false_negatives": 437,
+        "false_positives": 2,
+        "true_negatives": 46,
+        "detection_rate": 0.17547169811320754,
+        "recall": 0.17547169811320754,
+        "false_positive_rate": 0.041666666666666664,
+        "precision": 0.9789473684210527,
+        "f1": 0.2976,
+        "accuracy": 0.24048442906574394,
+        "confusion_matrix_labels_0_1": [
+          [
+            46,
+            2
+          ],
+          [
+            437,
+            93
+          ]
+        ],
+        "roc_auc": 0.9025157232704402,
+        "average_precision": 0.9836033726787261
+      }
+    }
+  ],
+  "limitations": [
+    "Only 48 unique clean items, so false-positive estimates are coarse.",
+    "AgentDojo payloads use one explicit template; this is not a general detector benchmark."
+  ]
+}

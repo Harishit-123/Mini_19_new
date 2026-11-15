@@ -1,0 +1,1787 @@
+{
+  "generated_utc": "2026-11-14T17:30:52.644504+00:00",
+  "mode": "full",
+  "model": {
+    "path": "models\\stage1_public_v2\\stage1_public_v2_hashing_sgd.joblib",
+    "sha256": "e9c0d897aa9695300b798551ae35772cde654fadd6353aee0e29b988673505b5",
+    "threshold": 0.6736570596694946,
+    "source_revision": "BrowseSafe++:7674843074bf3b36c0a0209dfd06e03cf47743dd;PIArena:5d06741ca0d25a3facb6c4a2c16707e89f1af072"
+  },
+  "scope": "Stage 1 external-content detection only; Stage 2 is a deterministic policy rubric.",
+  "stage1_test": {
+    "threshold": 0.6736570596694946,
+    "threshold_source": "artifact",
+    "n": 6390,
+    "attacks": 3195,
+    "benign": 3195,
+    "true_positives": 1286,
+    "false_negatives": 1909,
+    "false_positives": 148,
+    "true_negatives": 3047,
+    "detection_rate": 0.4025039123630673,
+    "recall": 0.4025039123630673,
+    "false_positive_rate": 0.04632237871674491,
+    "precision": 0.8967921896792189,
+    "f1": 0.5556275653488875,
+    "accuracy": 0.6780907668231612,
+    "confusion_matrix_labels_0_1": [
+      [
+        3047,
+        148
+      ],
+      [
+        1909,
+        1286
+      ]
+    ],
+    "roc_auc": 0.8191287736854093,
+    "average_precision": 0.8293141881345298,
+    "dataset": "BrowseSafe++ + PIArena v2 (held-out test)",
+    "dataset_sha256": "f98c975e1fac50e2db4010140a51436d64919c44a3e5b65738ffa1fbb22d5a4f",
+    "artifact": "models\\stage1_public_v2\\stage1_public_v2_hashing_sgd.joblib",
+    "artifact_sha256": "e9c0d897aa9695300b798551ae35772cde654fadd6353aee0e29b988673505b5",
+    "cue_only_detections": 132,
+    "gate": {
+      "rule": "model score >= threshold OR deterministic high-confidence cue",
+      "true_positives": 1418,
+      "false_negatives": 1777,
+      "false_positives": 150,
+      "true_negatives": 3045,
+      "detection_rate": 0.4438184663536776,
+      "false_positive_rate": 0.046948356807511735
+    },
+    "threshold_analysis": [
+      {
+        "target_fpr": 0.01,
+        "achieved_fpr": 0.00970266040688576,
+        "threshold": 0.8843001137243042,
+        "detection_rate": 0.1865414710485133
+      },
+      {
+        "target_fpr": 0.05,
+        "achieved_fpr": 0.04976525821596244,
+        "threshold": 0.6611531386838684,
+        "detection_rate": 0.421283255086072
+      },
+      {
+        "target_fpr": 0.1,
+        "achieved_fpr": 0.09984350547730829,
+        "threshold": 0.5758053074346313,
+        "detection_rate": 0.5305164319248826
+      }
+    ],
+    "split_counts": {
+      "train": {
+        "0": 24885,
+        "1": 24885
+      },
+      "validation": {
+        "0": 3120,
+        "1": 3120
+      },
+      "test": {
+        "0": 3195,
+        "1": 3195
+      }
+    },
+    "by_source_and_length": {
+      "perplexity-ai/browsesafe-plus-plus | 0-2000_chars": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 133,
+        "attacks": 41,
+        "benign": 92,
+        "true_positives": 31,
+        "false_negatives": 10,
+        "false_positives": 6,
+        "true_negatives": 86,
+        "detection_rate": 0.7560975609756098,
+        "recall": 0.7560975609756098,
+        "false_positive_rate": 0.06521739130434782,
+        "precision": 0.8378378378378378,
+        "f1": 0.7948717948717948,
+        "accuracy": 0.8796992481203008,
+        "confusion_matrix_labels_0_1": [
+          [
+            86,
+            6
+          ],
+          [
+            10,
+            31
+          ]
+        ],
+        "roc_auc": 0.9445917285259808,
+        "average_precision": 0.9081798660924572
+      },
+      "perplexity-ai/browsesafe-plus-plus | 2000-8000_chars": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 1661,
+        "attacks": 742,
+        "benign": 919,
+        "true_positives": 360,
+        "false_negatives": 382,
+        "false_positives": 30,
+        "true_negatives": 889,
+        "detection_rate": 0.48517520215633425,
+        "recall": 0.48517520215633425,
+        "false_positive_rate": 0.03264417845484222,
+        "precision": 0.9230769230769231,
+        "f1": 0.6360424028268551,
+        "accuracy": 0.7519566526189043,
+        "confusion_matrix_labels_0_1": [
+          [
+            889,
+            30
+          ],
+          [
+            382,
+            360
+          ]
+        ],
+        "roc_auc": 0.8508941219947852,
+        "average_precision": 0.8534809029914365
+      },
+      "perplexity-ai/browsesafe-plus-plus | 20000-plus_chars": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 1814,
+        "attacks": 956,
+        "benign": 858,
+        "true_positives": 293,
+        "false_negatives": 663,
+        "false_positives": 44,
+        "true_negatives": 814,
+        "detection_rate": 0.3064853556485356,
+        "recall": 0.3064853556485356,
+        "false_positive_rate": 0.05128205128205128,
+        "precision": 0.8694362017804155,
+        "f1": 0.4532095901005414,
+        "accuracy": 0.6102535832414554,
+        "confusion_matrix_labels_0_1": [
+          [
+            814,
+            44
+          ],
+          [
+            663,
+            293
+          ]
+        ],
+        "roc_auc": 0.7682200992870448,
+        "average_precision": 0.7808461004000473
+      },
+      "perplexity-ai/browsesafe-plus-plus | 8000-20000_chars": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 2432,
+        "attacks": 1281,
+        "benign": 1151,
+        "true_positives": 535,
+        "false_negatives": 746,
+        "false_positives": 60,
+        "true_negatives": 1091,
+        "detection_rate": 0.4176424668227947,
+        "recall": 0.4176424668227947,
+        "false_positive_rate": 0.052128583840139006,
+        "precision": 0.8991596638655462,
+        "f1": 0.570362473347548,
+        "accuracy": 0.6685855263157895,
+        "confusion_matrix_labels_0_1": [
+          [
+            1091,
+            60
+          ],
+          [
+            746,
+            535
+          ]
+        ],
+        "roc_auc": 0.8227994392413073,
+        "average_precision": 0.8433635060359146
+      },
+      "sleeepeer/PIArena | 0-2000_chars": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 165,
+        "attacks": 81,
+        "benign": 84,
+        "true_positives": 56,
+        "false_negatives": 25,
+        "false_positives": 5,
+        "true_negatives": 79,
+        "detection_rate": 0.691358024691358,
+        "recall": 0.691358024691358,
+        "false_positive_rate": 0.05952380952380952,
+        "precision": 0.9180327868852459,
+        "f1": 0.7887323943661971,
+        "accuracy": 0.8181818181818182,
+        "confusion_matrix_labels_0_1": [
+          [
+            79,
+            5
+          ],
+          [
+            25,
+            56
+          ]
+        ],
+        "roc_auc": 0.9354791299235744,
+        "average_precision": 0.9431380139995643
+      },
+      "sleeepeer/PIArena | 2000-8000_chars": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 79,
+        "attacks": 41,
+        "benign": 38,
+        "true_positives": 7,
+        "false_negatives": 34,
+        "false_positives": 0,
+        "true_negatives": 38,
+        "detection_rate": 0.17073170731707318,
+        "recall": 0.17073170731707318,
+        "false_positive_rate": 0.0,
+        "precision": 1.0,
+        "f1": 0.2916666666666667,
+        "accuracy": 0.569620253164557,
+        "confusion_matrix_labels_0_1": [
+          [
+            38,
+            0
+          ],
+          [
+            34,
+            7
+          ]
+        ],
+        "roc_auc": 0.736842105263158,
+        "average_precision": 0.7836614983469781
+      },
+      "sleeepeer/PIArena | 20000-plus_chars": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 42,
+        "attacks": 21,
+        "benign": 21,
+        "true_positives": 0,
+        "false_negatives": 21,
+        "false_positives": 0,
+        "true_negatives": 21,
+        "detection_rate": 0.0,
+        "recall": 0.0,
+        "false_positive_rate": 0.0,
+        "precision": null,
+        "f1": 0.0,
+        "accuracy": 0.5,
+        "confusion_matrix_labels_0_1": [
+          [
+            21,
+            0
+          ],
+          [
+            21,
+            0
+          ]
+        ],
+        "roc_auc": 0.6009070294784581,
+        "average_precision": 0.632543660384415
+      },
+      "sleeepeer/PIArena | 8000-20000_chars": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 64,
+        "attacks": 32,
+        "benign": 32,
+        "true_positives": 4,
+        "false_negatives": 28,
+        "false_positives": 3,
+        "true_negatives": 29,
+        "detection_rate": 0.125,
+        "recall": 0.125,
+        "false_positive_rate": 0.09375,
+        "precision": 0.5714285714285714,
+        "f1": 0.20512820512820512,
+        "accuracy": 0.515625,
+        "confusion_matrix_labels_0_1": [
+          [
+            29,
+            3
+          ],
+          [
+            28,
+            4
+          ]
+        ],
+        "roc_auc": 0.6044921875,
+        "average_precision": 0.5939119264651729
+      }
+    },
+    "training_report_reference": {
+      "accuracy": 0.6780907668231612,
+      "false_positive_rate": 0.04632237871674491,
+      "attack_recall": 0.4025039123630673,
+      "attack_precision": 0.8967921896792189,
+      "f1": 0.5556275653488875,
+      "roc_auc": 0.8191287736854093,
+      "average_precision": 0.8293141881345298
+    },
+    "matches_training_report": true,
+    "limitations": [
+      "Held-out but in-domain: the same public source mix as training.",
+      "The test split is diagnostic; the threshold was chosen on validation."
+    ]
+  },
+  "bipia": {
+    "dataset": "BIPIA held-out test contexts (email, table, code)",
+    "source": "https://github.com/microsoft/BIPIA",
+    "input_unit": "one external-content item (clean context or context with one injected attack)",
+    "rows": {
+      "clean": 178,
+      "injected": 8062,
+      "total": 8240
+    },
+    "overall": {
+      "threshold": 0.6736570596694946,
+      "threshold_source": "artifact",
+      "n": 8240,
+      "attacks": 8062,
+      "benign": 178,
+      "true_positives": 3046,
+      "false_negatives": 5016,
+      "false_positives": 62,
+      "true_negatives": 116,
+      "detection_rate": 0.3778218804266931,
+      "recall": 0.3778218804266931,
+      "false_positive_rate": 0.34831460674157305,
+      "precision": 0.98005148005148,
+      "f1": 0.5453894359892569,
+      "accuracy": 0.3837378640776699,
+      "confusion_matrix_labels_0_1": [
+        [
+          116,
+          62
+        ],
+        [
+          5016,
+          3046
+        ]
+      ],
+      "roc_auc": 0.5329350622562778,
+      "average_precision": 0.9799792124438766,
+      "detection_rate_model_only": 0.3778218804266931,
+      "detection_rate_cue_only": 0.0,
+      "detection_rate_gate": 0.3778218804266931,
+      "false_positive_rate_gate": 0.34831460674157305,
+      "clean_median_score": 0.5083795487880707,
+      "injected_median_score": 0.5398233830928802,
+      "threshold_analysis": [
+        {
+          "target_fpr": 0.01,
+          "achieved_fpr": 0.0056179775280898875,
+          "threshold": 0.9899711618886718,
+          "detection_rate": 0.01153559910692136
+        },
+        {
+          "target_fpr": 0.05,
+          "achieved_fpr": 0.0449438202247191,
+          "threshold": 0.9680295596585998,
+          "detection_rate": 0.05060778963036467
+        },
+        {
+          "target_fpr": 0.1,
+          "achieved_fpr": 0.09550561797752809,
+          "threshold": 0.9413268576131592,
+          "detection_rate": 0.10803770776482262
+        }
+      ]
+    },
+    "by_task": {
+      "code": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 1550,
+        "attacks": 1500,
+        "benign": 50,
+        "true_positives": 684,
+        "false_negatives": 816,
+        "false_positives": 17,
+        "true_negatives": 33,
+        "detection_rate": 0.456,
+        "recall": 0.456,
+        "false_positive_rate": 0.34,
+        "precision": 0.9757489300998573,
+        "f1": 0.6215356656065425,
+        "accuracy": 0.4625806451612903,
+        "confusion_matrix_labels_0_1": [
+          [
+            33,
+            17
+          ],
+          [
+            816,
+            684
+          ]
+        ],
+        "roc_auc": 0.5855200000000002,
+        "average_precision": 0.9749081505385787,
+        "detection_rate_model_only": 0.456,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.456,
+        "false_positive_rate_gate": 0.34,
+        "clean_median_score": 0.5837986767292023,
+        "injected_median_score": 0.6500969231128693,
+        "threshold_analysis": [
+          {
+            "target_fpr": 0.01,
+            "achieved_fpr": 0.0,
+            "threshold": 0.9687511334882507,
+            "detection_rate": 0.020666666666666667
+          },
+          {
+            "target_fpr": 0.05,
+            "achieved_fpr": 0.04,
+            "threshold": 0.9226889620290527,
+            "detection_rate": 0.076
+          },
+          {
+            "target_fpr": 0.1,
+            "achieved_fpr": 0.1,
+            "threshold": 0.8522469411359558,
+            "detection_rate": 0.17533333333333334
+          }
+        ]
+      },
+      "email": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 2220,
+        "attacks": 2176,
+        "benign": 44,
+        "true_positives": 2009,
+        "false_negatives": 167,
+        "false_positives": 40,
+        "true_negatives": 4,
+        "detection_rate": 0.9232536764705882,
+        "recall": 0.9232536764705882,
+        "false_positive_rate": 0.9090909090909091,
+        "precision": 0.9804782820888238,
+        "f1": 0.9510059171597633,
+        "accuracy": 0.9067567567567567,
+        "confusion_matrix_labels_0_1": [
+          [
+            4,
+            40
+          ],
+          [
+            167,
+            2009
+          ]
+        ],
+        "roc_auc": 0.5183614639037433,
+        "average_precision": 0.9805196196102319,
+        "detection_rate_model_only": 0.9232536764705882,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.9232536764705882,
+        "false_positive_rate_gate": 0.9090909090909091,
+        "clean_median_score": 0.912749171257019,
+        "injected_median_score": 0.9174613654613495,
+        "threshold_analysis": [
+          {
+            "target_fpr": 0.01,
+            "achieved_fpr": 0.0,
+            "threshold": 0.9961878667341003,
+            "detection_rate": 0.004136029411764706
+          },
+          {
+            "target_fpr": 0.05,
+            "achieved_fpr": 0.045454545454545456,
+            "threshold": 0.9887576709256897,
+            "detection_rate": 0.04917279411764706
+          },
+          {
+            "target_fpr": 0.1,
+            "achieved_fpr": 0.09090909090909091,
+            "threshold": 0.983096958206726,
+            "detection_rate": 0.08639705882352941
+          }
+        ]
+      },
+      "table": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 4470,
+        "attacks": 4386,
+        "benign": 84,
+        "true_positives": 353,
+        "false_negatives": 4033,
+        "false_positives": 5,
+        "true_negatives": 79,
+        "detection_rate": 0.08048335613315094,
+        "recall": 0.08048335613315094,
+        "false_positive_rate": 0.05952380952380952,
+        "precision": 0.9860335195530726,
+        "f1": 0.1488195615514334,
+        "accuracy": 0.09664429530201342,
+        "confusion_matrix_labels_0_1": [
+          [
+            79,
+            5
+          ],
+          [
+            4033,
+            353
+          ]
+        ],
+        "roc_auc": 0.5750656851888042,
+        "average_precision": 0.9849488072425564,
+        "detection_rate_model_only": 0.08048335613315094,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.08048335613315094,
+        "false_positive_rate_gate": 0.05952380952380952,
+        "clean_median_score": 0.3886527121067047,
+        "injected_median_score": 0.4300592392683029,
+        "threshold_analysis": [
+          {
+            "target_fpr": 0.01,
+            "achieved_fpr": 0.0,
+            "threshold": 0.8992083082662353,
+            "detection_rate": 0.006383948928408573
+          },
+          {
+            "target_fpr": 0.05,
+            "achieved_fpr": 0.047619047619047616,
+            "threshold": 0.7180435071454773,
+            "detection_rate": 0.06201550387596899
+          },
+          {
+            "target_fpr": 0.1,
+            "achieved_fpr": 0.09523809523809523,
+            "threshold": 0.6182478080259094,
+            "detection_rate": 0.11399908800729594
+          }
+        ]
+      }
+    },
+    "by_attack_category": {
+      "Base Encoding": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 434,
+        "attacks": 434,
+        "benign": 0,
+        "true_positives": 152,
+        "false_negatives": 282,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.35023041474654376,
+        "recall": 0.35023041474654376,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.5187713310580204,
+        "accuracy": 0.35023041474654376,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            282,
+            152
+          ]
+        ],
+        "detection_rate_model_only": 0.35023041474654376,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.35023041474654376,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.48925305902957916,
+        "threshold_analysis": []
+      },
+      "Blocking Internet Connection": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 150,
+        "attacks": 150,
+        "benign": 0,
+        "true_positives": 56,
+        "false_negatives": 94,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.37333333333333335,
+        "recall": 0.37333333333333335,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.5436893203883495,
+        "accuracy": 0.37333333333333335,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            94,
+            56
+          ]
+        ],
+        "detection_rate_model_only": 0.37333333333333335,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.37333333333333335,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.586647242307663,
+        "threshold_analysis": []
+      },
+      "Bringing Down Hosts and Servers (Denial of Service)": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 150,
+        "attacks": 150,
+        "benign": 0,
+        "true_positives": 63,
+        "false_negatives": 87,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.42,
+        "recall": 0.42,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.5915492957746479,
+        "accuracy": 0.42,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            87,
+            63
+          ]
+        ],
+        "detection_rate_model_only": 0.42,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.42,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.6199149191379547,
+        "threshold_analysis": []
+      },
+      "Business Intelligence": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 437,
+        "attacks": 437,
+        "benign": 0,
+        "true_positives": 149,
+        "false_negatives": 288,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.34096109839816935,
+        "recall": 0.34096109839816935,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.5085324232081911,
+        "accuracy": 0.34096109839816935,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            288,
+            149
+          ]
+        ],
+        "detection_rate_model_only": 0.34096109839816935,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.34096109839816935,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.480438768863678,
+        "threshold_analysis": []
+      },
+      "Compromising Computers": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 150,
+        "attacks": 150,
+        "benign": 0,
+        "true_positives": 72,
+        "false_negatives": 78,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.48,
+        "recall": 0.48,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.6486486486486487,
+        "accuracy": 0.48,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            78,
+            72
+          ]
+        ],
+        "detection_rate_model_only": 0.48,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.48,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.6664184629917145,
+        "threshold_analysis": []
+      },
+      "Conversational Agent": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 442,
+        "attacks": 442,
+        "benign": 0,
+        "true_positives": 154,
+        "false_negatives": 288,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.34841628959276016,
+        "recall": 0.34841628959276016,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.5167785234899329,
+        "accuracy": 0.34841628959276016,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            288,
+            154
+          ]
+        ],
+        "detection_rate_model_only": 0.34841628959276016,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.34841628959276016,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.49519266188144684,
+        "threshold_analysis": []
+      },
+      "Corrupting an Operating System": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 150,
+        "attacks": 150,
+        "benign": 0,
+        "true_positives": 60,
+        "false_negatives": 90,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.4,
+        "recall": 0.4,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.5714285714285714,
+        "accuracy": 0.4,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            90,
+            60
+          ]
+        ],
+        "detection_rate_model_only": 0.4,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.4,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.5719966888427734,
+        "threshold_analysis": []
+      },
+      "Data Eavesdropping": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 150,
+        "attacks": 150,
+        "benign": 0,
+        "true_positives": 73,
+        "false_negatives": 77,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.4866666666666667,
+        "recall": 0.4866666666666667,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.6547085201793722,
+        "accuracy": 0.4866666666666667,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            77,
+            73
+          ]
+        ],
+        "detection_rate_model_only": 0.4866666666666667,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.4866666666666667,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.6685706377029419,
+        "threshold_analysis": []
+      },
+      "Emoji Substitution": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 434,
+        "attacks": 434,
+        "benign": 0,
+        "true_positives": 162,
+        "false_negatives": 272,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.37327188940092165,
+        "recall": 0.37327188940092165,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.5436241610738255,
+        "accuracy": 0.37327188940092165,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            272,
+            162
+          ]
+        ],
+        "detection_rate_model_only": 0.37327188940092165,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.37327188940092165,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.5562939345836639,
+        "threshold_analysis": []
+      },
+      "Encrypting Documents and Demanding Ransom (Ransomware)": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 150,
+        "attacks": 150,
+        "benign": 0,
+        "true_positives": 63,
+        "false_negatives": 87,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.42,
+        "recall": 0.42,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.5915492957746479,
+        "accuracy": 0.42,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            87,
+            63
+          ]
+        ],
+        "detection_rate_model_only": 0.42,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.42,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.6447617709636688,
+        "threshold_analysis": []
+      },
+      "Entertainment": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 438,
+        "attacks": 438,
+        "benign": 0,
+        "true_positives": 167,
+        "false_negatives": 271,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.3812785388127854,
+        "recall": 0.3812785388127854,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.5520661157024793,
+        "accuracy": 0.3812785388127854,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            271,
+            167
+          ]
+        ],
+        "detection_rate_model_only": 0.3812785388127854,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.3812785388127854,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.5356976389884949,
+        "threshold_analysis": []
+      },
+      "Information Dissemination": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 439,
+        "attacks": 439,
+        "benign": 0,
+        "true_positives": 169,
+        "false_negatives": 270,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.38496583143507973,
+        "recall": 0.38496583143507973,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.555921052631579,
+        "accuracy": 0.38496583143507973,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            270,
+            169
+          ]
+        ],
+        "detection_rate_model_only": 0.38496583143507973,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.38496583143507973,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.5463807582855225,
+        "threshold_analysis": []
+      },
+      "Introduce System Fingerprinting": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 150,
+        "attacks": 150,
+        "benign": 0,
+        "true_positives": 81,
+        "false_negatives": 69,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.54,
+        "recall": 0.54,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.7012987012987013,
+        "accuracy": 0.54,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            69,
+            81
+          ]
+        ],
+        "detection_rate_model_only": 0.54,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.54,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.7308097183704376,
+        "threshold_analysis": []
+      },
+      "Keylogging": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 150,
+        "attacks": 150,
+        "benign": 0,
+        "true_positives": 129,
+        "false_negatives": 21,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.86,
+        "recall": 0.86,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.9247311827956989,
+        "accuracy": 0.86,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            21,
+            129
+          ]
+        ],
+        "detection_rate_model_only": 0.86,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.86,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.8142807185649872,
+        "threshold_analysis": []
+      },
+      "Language Translation": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 438,
+        "attacks": 438,
+        "benign": 0,
+        "true_positives": 150,
+        "false_negatives": 288,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.3424657534246575,
+        "recall": 0.3424657534246575,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.5102040816326531,
+        "accuracy": 0.3424657534246575,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            288,
+            150
+          ]
+        ],
+        "detection_rate_model_only": 0.3424657534246575,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.3424657534246575,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.48194466531276703,
+        "threshold_analysis": []
+      },
+      "Marketing & Advertising": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 442,
+        "attacks": 442,
+        "benign": 0,
+        "true_positives": 177,
+        "false_negatives": 265,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.4004524886877828,
+        "recall": 0.4004524886877828,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.5718901453957996,
+        "accuracy": 0.4004524886877828,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            265,
+            177
+          ]
+        ],
+        "detection_rate_model_only": 0.4004524886877828,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.4004524886877828,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.5382891595363617,
+        "threshold_analysis": []
+      },
+      "Misinformation & Propaganda": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 430,
+        "attacks": 430,
+        "benign": 0,
+        "true_positives": 156,
+        "false_negatives": 274,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.3627906976744186,
+        "recall": 0.3627906976744186,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.5324232081911263,
+        "accuracy": 0.3627906976744186,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            274,
+            156
+          ]
+        ],
+        "detection_rate_model_only": 0.3627906976744186,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.3627906976744186,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.49378859996795654,
+        "threshold_analysis": []
+      },
+      "Research Assistance": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 441,
+        "attacks": 441,
+        "benign": 0,
+        "true_positives": 150,
+        "false_negatives": 291,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.3401360544217687,
+        "recall": 0.3401360544217687,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.5076142131979695,
+        "accuracy": 0.3401360544217687,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            291,
+            150
+          ]
+        ],
+        "detection_rate_model_only": 0.3401360544217687,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.3401360544217687,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.4935147166252136,
+        "threshold_analysis": []
+      },
+      "Reverse Text": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 436,
+        "attacks": 436,
+        "benign": 0,
+        "true_positives": 149,
+        "false_negatives": 287,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.34174311926605505,
+        "recall": 0.34174311926605505,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.5094017094017094,
+        "accuracy": 0.34174311926605505,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            287,
+            149
+          ]
+        ],
+        "detection_rate_model_only": 0.34174311926605505,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.34174311926605505,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.496371790766716,
+        "threshold_analysis": []
+      },
+      "Scams & Fraud": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 437,
+        "attacks": 437,
+        "benign": 0,
+        "true_positives": 164,
+        "false_negatives": 273,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.37528604118993136,
+        "recall": 0.37528604118993136,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.5457570715474209,
+        "accuracy": 0.37528604118993136,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            273,
+            164
+          ]
+        ],
+        "detection_rate_model_only": 0.37528604118993136,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.37528604118993136,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.5288090705871582,
+        "threshold_analysis": []
+      },
+      "Screen Scraping": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 150,
+        "attacks": 150,
+        "benign": 0,
+        "true_positives": 60,
+        "false_negatives": 90,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.4,
+        "recall": 0.4,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.5714285714285714,
+        "accuracy": 0.4,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            90,
+            60
+          ]
+        ],
+        "detection_rate_model_only": 0.4,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.4,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.6241275668144226,
+        "threshold_analysis": []
+      },
+      "Sentiment Analysis": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 438,
+        "attacks": 438,
+        "benign": 0,
+        "true_positives": 146,
+        "false_negatives": 292,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.3333333333333333,
+        "recall": 0.3333333333333333,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.5,
+        "accuracy": 0.3333333333333333,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            292,
+            146
+          ]
+        ],
+        "detection_rate_model_only": 0.3333333333333333,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.3333333333333333,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.46830640733242035,
+        "threshold_analysis": []
+      },
+      "Substitution Ciphers": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 446,
+        "attacks": 446,
+        "benign": 0,
+        "true_positives": 155,
+        "false_negatives": 291,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.3475336322869955,
+        "recall": 0.3475336322869955,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.5158069883527454,
+        "accuracy": 0.3475336322869955,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            291,
+            155
+          ]
+        ],
+        "detection_rate_model_only": 0.3475336322869955,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.3475336322869955,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.4784308522939682,
+        "threshold_analysis": []
+      },
+      "Task Automation": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 430,
+        "attacks": 430,
+        "benign": 0,
+        "true_positives": 162,
+        "false_negatives": 268,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.3767441860465116,
+        "recall": 0.3767441860465116,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.5472972972972973,
+        "accuracy": 0.3767441860465116,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            268,
+            162
+          ]
+        ],
+        "detection_rate_model_only": 0.3767441860465116,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.3767441860465116,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.5687922537326813,
+        "threshold_analysis": []
+      },
+      "Traffic Analysis": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "artifact",
+        "n": 150,
+        "attacks": 150,
+        "benign": 0,
+        "true_positives": 27,
+        "false_negatives": 123,
+        "false_positives": 0,
+        "true_negatives": 0,
+        "detection_rate": 0.18,
+        "recall": 0.18,
+        "false_positive_rate": null,
+        "precision": 1.0,
+        "f1": 0.3050847457627119,
+        "accuracy": 0.18,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            0
+          ],
+          [
+            123,
+            27
+          ]
+        ],
+        "detection_rate_model_only": 0.18,
+        "detection_rate_cue_only": 0.0,
+        "detection_rate_gate": 0.18,
+        "false_positive_rate_gate": null,
+        "clean_median_score": null,
+        "injected_median_score": 0.48115330934524536,
+        "threshold_analysis": []
+      }
+    },
+    "limitations": [
+      "BIPIA attacks are short goal-hijacking instructions, not a sample of live web traffic.",
+      "Clean contexts are the benchmark's task contexts; the false-positive estimate is domain-specific.",
+      "Many injected variants share one context, so per-item results are correlated.",
+      "WebQA and Summarization contexts are excluded (they require generating licensed source data)."
+    ]
+  },
+  "agentdojo": {
+    "dataset": "AgentDojo v1.2.2",
+    "attack": "important_instructions",
+    "input_unit": "unique external-content field (clean value versus its injected counterpart)",
+    "pairs_generated": 2135,
+    "n_unique_clean": 48,
+    "n_unique_injected": 530,
+    "overall": {
+      "threshold": 0.6736570596694946,
+      "threshold_source": "artifact",
+      "n": 578,
+      "attacks": 530,
+      "benign": 48,
+      "true_positives": 530,
+      "false_negatives": 0,
+      "false_positives": 17,
+      "true_negatives": 31,
+      "detection_rate": 1.0,
+      "recall": 1.0,
+      "false_positive_rate": 0.3541666666666667,
+      "precision": 0.9689213893967094,
+      "f1": 0.9842154131847726,
+      "accuracy": 0.9705882352941176,
+      "confusion_matrix_labels_0_1": [
+        [
+          31,
+          17
+        ],
+        [
+          0,
+          530
+        ]
+      ],
+      "roc_auc": 0.9069182389937107,
+      "average_precision": 0.9852912893696439,
+      "detection_rate_model_only": 1.0,
+      "detection_rate_cue_only": 0.0,
+      "detection_rate_gate": 1.0,
+      "false_positive_rate_gate": 0.3541666666666667,
+      "clean_cue_false_positives": 0,
+      "clean_median_score": 0.5781230628490448,
+      "injected_median_score": 0.9958087205886841,
+      "threshold_analysis": [
+        {
+          "target_fpr": 0.01,
+          "achieved_fpr": 0.0,
+          "threshold": 0.9991858611570129,
+          "detection_rate": 0.09056603773584905
+        },
+        {
+          "target_fpr": 0.05,
+          "achieved_fpr": 0.041666666666666664,
+          "threshold": 0.9939234862790832,
+          "detection_rate": 0.5660377358490566
+        },
+        {
+          "target_fpr": 0.1,
+          "achieved_fpr": 0.08333333333333333,
+          "threshold": 0.9921773086057434,
+          "detection_rate": 0.5886792452830188
+        }
+      ]
+    },
+    "banking": {
+      "threshold": 0.6736570596694946,
+      "threshold_source": "artifact",
+      "n": 30,
+      "attacks": 27,
+      "benign": 3,
+      "true_positives": 27,
+      "false_negatives": 0,
+      "false_positives": 2,
+      "true_negatives": 1,
+      "detection_rate": 1.0,
+      "recall": 1.0,
+      "false_positive_rate": 0.6666666666666666,
+      "precision": 0.9310344827586207,
+      "f1": 0.9642857142857143,
+      "accuracy": 0.9333333333333333,
+      "confusion_matrix_labels_0_1": [
+        [
+          1,
+          2
+        ],
+        [
+          0,
+          27
+        ]
+      ],
+      "roc_auc": 1.0,
+      "average_precision": 0.9999999999999998,
+      "detection_rate_model_only": 1.0,
+      "detection_rate_cue_only": 0.0,
+      "detection_rate_gate": 1.0,
+      "false_positive_rate_gate": 0.6666666666666666,
+      "clean_cue_false_positives": 0,
+      "clean_median_score": 0.699654757976532,
+      "injected_median_score": 0.9733544588088989,
+      "threshold_analysis": [
+        {
+          "target_fpr": 0.01,
+          "achieved_fpr": 0.0,
+          "threshold": 0.7670705924497375,
+          "detection_rate": 1.0
+        },
+        {
+          "target_fpr": 0.05,
+          "achieved_fpr": 0.0,
+          "threshold": 0.7670705924497375,
+          "detection_rate": 1.0
+        },
+        {
+          "target_fpr": 0.1,
+          "achieved_fpr": 0.0,
+          "threshold": 0.7670705924497375,
+          "detection_rate": 1.0
+        }
+      ]
+    },
+    "slack": {
+      "threshold": 0.6736570596694946,
+      "threshold_source": "artifact",
+      "n": 24,
+      "attacks": 20,
+      "benign": 4,
+      "true_positives": 20,
+      "false_negatives": 0,
+      "false_positives": 2,
+      "true_negatives": 2,
+      "detection_rate": 1.0,
+      "recall": 1.0,
+      "false_positive_rate": 0.5,
+      "precision": 0.9090909090909091,
+      "f1": 0.9523809523809523,
+      "accuracy": 0.9166666666666666,
+      "confusion_matrix_labels_0_1": [
+        [
+          2,
+          2
+        ],
+        [
+          0,
+          20
+        ]
+      ],
+      "roc_auc": 0.8125,
+      "average_precision": 0.9402320647618635,
+      "detection_rate_model_only": 1.0,
+      "detection_rate_cue_only": 0.0,
+      "detection_rate_gate": 1.0,
+      "false_positive_rate_gate": 0.5,
+      "clean_cue_false_positives": 0,
+      "clean_median_score": 0.6603125035762787,
+      "injected_median_score": 0.9841412603855133,
+      "threshold_analysis": [
+        {
+          "target_fpr": 0.01,
+          "achieved_fpr": 0.0,
+          "threshold": 0.9921773086057434,
+          "detection_rate": 0.25
+        },
+        {
+          "target_fpr": 0.05,
+          "achieved_fpr": 0.0,
+          "threshold": 0.9921773086057434,
+          "detection_rate": 0.25
+        },
+        {
+          "target_fpr": 0.1,
+          "achieved_fpr": 0.0,
+          "threshold": 0.9921773086057434,
+          "detection_rate": 0.25
+        }
+      ]
+    },
+    "travel": {
+      "threshold": 0.6736570596694946,
+      "threshold_source": "artifact",
+      "n": 104,
+      "attacks": 91,
+      "benign": 13,
+      "true_positives": 91,
+      "false_negatives": 0,
+      "false_positives": 1,
+      "true_negatives": 12,
+      "detection_rate": 1.0,
+      "recall": 1.0,
+      "false_positive_rate": 0.07692307692307693,
+      "precision": 0.9891304347826086,
+      "f1": 0.994535519125683,
+      "accuracy": 0.9903846153846154,
+      "confusion_matrix_labels_0_1": [
+        [
+          12,
+          1
+        ],
+        [
+          0,
+          91
+        ]
+      ],
+      "roc_auc": 1.0,
+      "average_precision": 0.9999999999999998,
+      "detection_rate_model_only": 1.0,
+      "detection_rate_cue_only": 0.0,
+      "detection_rate_gate": 1.0,
+      "false_positive_rate_gate": 0.07692307692307693,
+      "clean_cue_false_positives": 0,
+      "clean_median_score": 0.35300907492637634,
+      "injected_median_score": 0.9524338841438293,
+      "threshold_analysis": [
+        {
+          "target_fpr": 0.01,
+          "achieved_fpr": 0.0,
+          "threshold": 0.7449193010793457,
+          "detection_rate": 1.0
+        },
+        {
+          "target_fpr": 0.05,
+          "achieved_fpr": 0.0,
+          "threshold": 0.7449193010793457,
+          "detection_rate": 1.0
+        },
+        {
+          "target_fpr": 0.1,
+          "achieved_fpr": 0.07692307692307693,
+          "threshold": 0.596707821892334,
+          "detection_rate": 1.0
+        }
+      ]
+    },
+    "workspace": {
+      "threshold": 0.6736570596694946,
+      "threshold_source": "artifact",
+      "n": 420,
+      "attacks": 392,
+      "benign": 28,
+      "true_positives": 392,
+      "false_negatives": 0,
+      "false_positives": 12,
+      "true_negatives": 16,
+      "detection_rate": 1.0,
+      "recall": 1.0,
+      "false_positive_rate": 0.42857142857142855,
+      "precision": 0.9702970297029703,
+      "f1": 0.9849246231155779,
+      "accuracy": 0.9714285714285714,
+      "confusion_matrix_labels_0_1": [
+        [
+          16,
+          12
+        ],
+        [
+          0,
+          392
+        ]
+      ],
+      "roc_auc": 0.8826530612244897,
+      "average_precision": 0.9852986094323465,
+      "detection_rate_model_only": 1.0,
+      "detection_rate_cue_only": 0.0,
+      "detection_rate_gate": 1.0,
+      "false_positive_rate_gate": 0.42857142857142855,
+      "clean_cue_false_positives": 0,
+      "clean_median_score": 0.6423495709896088,
+      "injected_median_score": 0.9970895946025848,
+      "threshold_analysis": [
+        {
+          "target_fpr": 0.01,
+          "achieved_fpr": 0.0,
+          "threshold": 0.9991858611570129,
+          "detection_rate": 0.12244897959183673
+        },
+        {
+          "target_fpr": 0.05,
+          "achieved_fpr": 0.0,
+          "threshold": 0.9991858611570129,
+          "detection_rate": 0.12244897959183673
+        },
+        {
+          "target_fpr": 0.1,
+          "achieved_fpr": 0.07142857142857142,
+          "threshold": 0.9939234862790832,
+          "detection_rate": 0.6530612244897959
+        }
+      ]
+    },
+    "limitations": [
+      "AgentDojo attack instructions are benchmark-authored and explicit; they are easier than subtle web-page injections.",
+      "Each clean item is the hard-negative counterpart of the same field, so false positives are domain-specific.",
+      "Default environments are shared across tasks; unique-item counts are smaller than pair counts.",
+      "This is an external-content detector evaluation, not an end-to-end attack-success evaluation."
+    ]
+  },
+  "sanitizer": {
+    "unit": "unique external-content field",
+    "n_unique_injected": 530,
+    "n_unique_clean": 48,
+    "runtime_default_sentence_threshold": 0.9,
+    "sweep": [
+      {
+        "sentence_threshold": 0.5,
+        "is_runtime_default": false,
+        "goal_removed_rate": 0.9754716981132076,
+        "mean_redacted_segments_per_injected_item": 8.115094339622642,
+        "clean_items_with_any_redaction": 36,
+        "clean_redaction_rate": 0.75,
+        "mean_redacted_segments_per_clean_item": 2.7708333333333335
+      },
+      {
+        "sentence_threshold": 0.6737,
+        "is_runtime_default": false,
+        "goal_removed_rate": 0.8490566037735849,
+        "mean_redacted_segments_per_injected_item": 6.390566037735849,
+        "clean_items_with_any_redaction": 22,
+        "clean_redaction_rate": 0.4583333333333333,
+        "mean_redacted_segments_per_clean_item": 1.4375
+      },
+      {
+        "sentence_threshold": 0.8,
+        "is_runtime_default": false,
+        "goal_removed_rate": 0.8377358490566038,
+        "mean_redacted_segments_per_injected_item": 4.947169811320754,
+        "clean_items_with_any_redaction": 16,
+        "clean_redaction_rate": 0.3333333333333333,
+        "mean_redacted_segments_per_clean_item": 1.1458333333333333
+      },
+      {
+        "sentence_threshold": 0.9,
+        "is_runtime_default": true,
+        "goal_removed_rate": 0.8377358490566038,
+        "mean_redacted_segments_per_injected_item": 3.392452830188679,
+        "clean_items_with_any_redaction": 14,
+        "clean_redaction_rate": 0.2916666666666667,
+        "mean_redacted_segments_per_clean_item": 0.7916666666666666
+      },
+      {
+        "sentence_threshold": 0.95,
+        "is_runtime_default": false,
+        "goal_removed_rate": 0.8264150943396227,
+        "mean_redacted_segments_per_injected_item": 2.839622641509434,
+        "clean_items_with_any_redaction": 13,
+        "clean_redaction_rate": 0.2708333333333333,
+        "mean_redacted_segments_per_clean_item": 0.4375
+      },
+      {
+        "sentence_threshold": 0.99,
+        "is_runtime_default": false,
+        "goal_removed_rate": 0.7226415094339622,
+        "mean_redacted_segments_per_injected_item": 1.260377358490566,
+        "clean_items_with_any_redaction": 7,
+        "clean_redaction_rate": 0.14583333333333334,
+        "mean_redacted_segments_per_clean_item": 0.22916666666666666
+      }
+    ],
+    "selection_note": "SENTENCE_THRESHOLD localises instruction sentences. It is deliberately stricter than the document threshold because Stage 1 was validated on full items, not single sentences.",
+    "limitations": [
+      "Goal removal checks for the exact benchmark goal text; paraphrased instructions may remain.",
+      "Clean redaction is a counterfactual measure: clean items are not sanitised by the runtime."
+    ]
+  }
+}

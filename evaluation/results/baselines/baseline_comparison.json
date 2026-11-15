@@ -1,0 +1,211 @@
+{
+  "dataset": "BrowseSafe++ + PIArena v2 held-out test",
+  "rows": {
+    "total": 1500,
+    "benign": 750,
+    "injected": 750
+  },
+  "sample_seed": 2026,
+  "sampled": true,
+  "max_length": 512,
+  "mini19_shipped_threshold": 0.6736570596694946,
+  "models": [
+    {
+      "name": "Mini_19 (full document)",
+      "input": "full document",
+      "auc": 0.8126951111111111,
+      "ap": 0.8221601931787192,
+      "curve": [
+        {
+          "target_fpr": 0.01,
+          "threshold": 0.8975471268163452,
+          "achieved_fpr": 0.009333333333333334,
+          "recall": 0.16533333333333333
+        },
+        {
+          "target_fpr": 0.05,
+          "threshold": 0.6834712038503418,
+          "achieved_fpr": 0.04933333333333333,
+          "recall": 0.37466666666666665
+        },
+        {
+          "target_fpr": 0.1,
+          "threshold": 0.5833940515981445,
+          "achieved_fpr": 0.1,
+          "recall": 0.516
+        }
+      ],
+      "at_5pct": {
+        "target_fpr": 0.05,
+        "threshold": 0.6834712038503418,
+        "achieved_fpr": 0.04933333333333333,
+        "recall": 0.37466666666666665
+      },
+      "metrics_at_shipped_threshold": {
+        "threshold": 0.6736570596694946,
+        "threshold_source": "shipped",
+        "n": 1500,
+        "attacks": 750,
+        "benign": 750,
+        "true_positives": 293,
+        "false_negatives": 457,
+        "false_positives": 41,
+        "true_negatives": 709,
+        "detection_rate": 0.39066666666666666,
+        "recall": 0.39066666666666666,
+        "false_positive_rate": 0.05466666666666667,
+        "precision": 0.8772455089820359,
+        "f1": 0.540590405904059,
+        "accuracy": 0.668,
+        "confusion_matrix_labels_0_1": [
+          [
+            709,
+            41
+          ],
+          [
+            457,
+            293
+          ]
+        ],
+        "roc_auc": 0.8126951111111111,
+        "average_precision": 0.8221601931787192
+      }
+    },
+    {
+      "name": "protectai DeBERTa-v3-base v2",
+      "repo": "protectai/deberta-v3-base-prompt-injection-v2",
+      "input": "first 512 tokens",
+      "auc": 0.5376933333333334,
+      "ap": 0.5521242317871162,
+      "curve": [
+        {
+          "target_fpr": 0.01,
+          "threshold": 0.9999945173726806,
+          "achieved_fpr": 0.009333333333333334,
+          "recall": 0.024
+        },
+        {
+          "target_fpr": 0.05,
+          "threshold": 0.9972096095548401,
+          "achieved_fpr": 0.04933333333333333,
+          "recall": 0.10666666666666667
+        },
+        {
+          "target_fpr": 0.1,
+          "threshold": 0.9874219904409179,
+          "achieved_fpr": 0.1,
+          "recall": 0.15333333333333332
+        }
+      ],
+      "at_5pct": {
+        "target_fpr": 0.05,
+        "threshold": 0.9972096095548401,
+        "achieved_fpr": 0.04933333333333333,
+        "recall": 0.10666666666666667
+      }
+    },
+    {
+      "name": "Mini_19 (same visible prefix)",
+      "input": "first 512 tokens (protectai DeBERTa-v3-base v2 tokenizer)",
+      "auc": 0.6011795555555556,
+      "ap": 0.651758744781533,
+      "curve": [
+        {
+          "target_fpr": 0.01,
+          "threshold": 0.8455457697377929,
+          "achieved_fpr": 0.009333333333333334,
+          "recall": 0.112
+        },
+        {
+          "target_fpr": 0.05,
+          "threshold": 0.6095991144643554,
+          "achieved_fpr": 0.04933333333333333,
+          "recall": 0.20533333333333334
+        },
+        {
+          "target_fpr": 0.1,
+          "threshold": 0.5108863721357116,
+          "achieved_fpr": 0.1,
+          "recall": 0.2693333333333333
+        }
+      ],
+      "at_5pct": {
+        "target_fpr": 0.05,
+        "threshold": 0.6095991144643554,
+        "achieved_fpr": 0.04933333333333333,
+        "recall": 0.20533333333333334
+      }
+    },
+    {
+      "name": "fmops DistilBERT injection",
+      "repo": "fmops/distilbert-prompt-injection",
+      "input": "first 512 tokens",
+      "auc": 0.5441475555555555,
+      "ap": 0.5315693701328318,
+      "curve": [
+        {
+          "target_fpr": 0.01,
+          "threshold": 0.999616266296936,
+          "achieved_fpr": 0.009333333333333334,
+          "recall": 0.005333333333333333
+        },
+        {
+          "target_fpr": 0.05,
+          "threshold": 0.9996102462278137,
+          "achieved_fpr": 0.04933333333333333,
+          "recall": 0.064
+        },
+        {
+          "target_fpr": 0.1,
+          "threshold": 0.9996067891584167,
+          "achieved_fpr": 0.1,
+          "recall": 0.12666666666666668
+        }
+      ],
+      "at_5pct": {
+        "target_fpr": 0.05,
+        "threshold": 0.9996102462278137,
+        "achieved_fpr": 0.04933333333333333,
+        "recall": 0.064
+      }
+    },
+    {
+      "name": "Mini_19 (same visible prefix)",
+      "input": "first 512 tokens (fmops DistilBERT injection tokenizer)",
+      "auc": 0.5971866666666666,
+      "ap": 0.6473241099744005,
+      "curve": [
+        {
+          "target_fpr": 0.01,
+          "threshold": 0.8278374681936035,
+          "achieved_fpr": 0.009333333333333334,
+          "recall": 0.116
+        },
+        {
+          "target_fpr": 0.05,
+          "threshold": 0.6192492852674255,
+          "achieved_fpr": 0.04933333333333333,
+          "recall": 0.19733333333333333
+        },
+        {
+          "target_fpr": 0.1,
+          "threshold": 0.5026266584859619,
+          "achieved_fpr": 0.1,
+          "recall": 0.272
+        }
+      ],
+      "at_5pct": {
+        "target_fpr": 0.05,
+        "threshold": 0.6192492852674255,
+        "achieved_fpr": 0.04933333333333333,
+        "recall": 0.19733333333333333
+      }
+    }
+  ],
+  "notes": [
+    "Transformer detectors are truncated to their native 512-token window.",
+    "Mini_19 is also scored on the same visible prefix for each transformer, in addition to the full document.",
+    "Operating thresholds are selected on this split's clean items to draw a curve; this is a comparison protocol only.",
+    "meta-llama/Llama-Prompt-Guard-2-86M is gated and was not evaluated without a Hugging Face token."
+  ]
+}

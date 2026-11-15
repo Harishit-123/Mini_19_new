@@ -1,0 +1,36 @@
+{
+  "evaluation": "Mini_19 runtime chunk-max on the 1,500-item stratified baseline-comparison sample",
+  "sample": {
+    "rows": 1500,
+    "benign": 750,
+    "injected": 750,
+    "seed": 2026,
+    "stratified_by_label": true
+  },
+  "scoring": {
+    "chunk_size_chars": 2000,
+    "threshold": 0.9166102419362793,
+    "threshold_source": "validation split at 5% FPR (see evaluation/results/chunk_experiment)",
+    "aggregation": "max chunk score per document"
+  },
+  "metrics": {
+    "roc_auc": 0.875077,
+    "average_precision": 0.892295,
+    "at_5pct_fpr": {
+      "threshold": 0.9244,
+      "false_positive_rate": 0.0493,
+      "recall": 0.5667
+    },
+    "at_shipped_chunk_threshold": {
+      "threshold": 0.9166102419362793,
+      "false_positive_rate": 0.0507,
+      "recall": 0.5773,
+      "precision": 0.9193
+    },
+    "at_10pct_fpr": {
+      "threshold": 0.8433,
+      "false_positive_rate": 0.10,
+      "recall": 0.6880
+    }
+  }
+}

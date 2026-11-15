@@ -1,0 +1,126 @@
+{
+  "chunk_size": 2000,
+  "validation_threshold": 0.9166102419362793,
+  "validation_fpr": 0.05,
+  "validation": {
+    "threshold": 0.9166102419362793,
+    "threshold_source": "validation_5pct",
+    "n": 6240,
+    "attacks": 3120,
+    "benign": 3120,
+    "true_positives": 1754,
+    "false_negatives": 1366,
+    "false_positives": 156,
+    "true_negatives": 2964,
+    "detection_rate": 0.5621794871794872,
+    "recall": 0.5621794871794872,
+    "false_positive_rate": 0.05,
+    "precision": 0.9183246073298429,
+    "f1": 0.6974155069582505,
+    "accuracy": 0.7560897435897436,
+    "confusion_matrix_labels_0_1": [
+      [
+        2964,
+        156
+      ],
+      [
+        1366,
+        1754
+      ]
+    ],
+    "roc_auc": 0.861381697896121,
+    "average_precision": 0.875316819119486
+  },
+  "test_chunk_max": {
+    "threshold": 0.9166102419362793,
+    "threshold_source": "validation_5pct",
+    "n": 6390,
+    "attacks": 3195,
+    "benign": 3195,
+    "true_positives": 1871,
+    "false_negatives": 1324,
+    "false_positives": 140,
+    "true_negatives": 3055,
+    "detection_rate": 0.585602503912363,
+    "recall": 0.585602503912363,
+    "false_positive_rate": 0.04381846635367762,
+    "precision": 0.930382894082546,
+    "f1": 0.7187860161352286,
+    "accuracy": 0.7708920187793428,
+    "confusion_matrix_labels_0_1": [
+      [
+        3055,
+        140
+      ],
+      [
+        1324,
+        1871
+      ]
+    ],
+    "roc_auc": 0.8794828578495839,
+    "average_precision": 0.8951714301891253
+  },
+  "test_curve": [
+    {
+      "target_fpr": 0.01,
+      "threshold": 0.9819744239316711,
+      "achieved_fpr": 0.00970266040688576,
+      "recall": 0.41283255086071985
+    },
+    {
+      "target_fpr": 0.05,
+      "threshold": 0.908159078167511,
+      "achieved_fpr": 0.048513302034428794,
+      "recall": 0.6021909233176839
+    },
+    {
+      "target_fpr": 0.1,
+      "threshold": 0.8422344336972961,
+      "achieved_fpr": 0.09984350547730829,
+      "recall": 0.690453834115806
+    },
+    {
+      "target_fpr": 0.2,
+      "threshold": 0.7438348541723022,
+      "achieved_fpr": 0.2,
+      "recall": 0.7896713615023474
+    }
+  ],
+  "test_full_document": {
+    "threshold": 0.6736570596694946,
+    "threshold_source": "artifact",
+    "n": 6390,
+    "attacks": 3195,
+    "benign": 3195,
+    "true_positives": 1286,
+    "false_negatives": 1909,
+    "false_positives": 148,
+    "true_negatives": 3047,
+    "detection_rate": 0.4025039123630673,
+    "recall": 0.4025039123630673,
+    "false_positive_rate": 0.04632237871674491,
+    "precision": 0.8967921896792189,
+    "f1": 0.5556275653488875,
+    "accuracy": 0.6780907668231612,
+    "confusion_matrix_labels_0_1": [
+      [
+        3047,
+        148
+      ],
+      [
+        1909,
+        1286
+      ]
+    ],
+    "roc_auc": 0.8191287736854093,
+    "average_precision": 0.8293141881345298
+  },
+  "rows": {
+    "validation": 6240,
+    "test": 6390
+  },
+  "limitations": [
+    "The validation threshold is selected at 5% FPR on validation, then applied once to test.",
+    "Chunk-max increases the number of scored units per document, so benign long documents have more chances to trigger; the validation FPR target controls that."
+  ]
+}
