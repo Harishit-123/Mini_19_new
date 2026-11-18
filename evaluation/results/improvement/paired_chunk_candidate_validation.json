@@ -1,0 +1,37 @@
+{
+  "model": "paired injected-span word+character HashingVectorizer with SGD log-loss",
+  "data_use": {
+    "training_split": "frozen train only",
+    "threshold_selection_split": "frozen validation only",
+    "held_out_test_opened": false,
+    "fpr_limit": 0.05
+  },
+  "training": {
+    "examples": 203876,
+    "pairs": 24885,
+    "positive_chunks": 105918,
+    "negative_chunks": 97958,
+    "mean_injected_span_chars": 5415.356439622263
+  },
+  "validation": {
+    "rows": 6240,
+    "threshold": 0.882611870765686,
+    "tp": 2054,
+    "fn": 1066,
+    "fp": 155,
+    "tn": 2965,
+    "attack_recall": 0.6583333333333333,
+    "false_positive_rate": 0.049679487179487176,
+    "precision": 0.9298325033952014,
+    "f1": 0.7708763370238318,
+    "roc_auc": 0.8752774695923733,
+    "average_precision": 0.9026283029887663
+  },
+  "previous_validation_reference": {
+    "model": "existing full-document-trained model with 500-character chunk-max",
+    "threshold": 0.9741709232330322,
+    "attack_recall": 0.6631410256410256,
+    "false_positive_rate": 0.05
+  },
+  "candidate_artifact": "models/stage1_public_v2/paired_chunk_candidate.joblib"
+}

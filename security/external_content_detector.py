@@ -17,6 +17,9 @@ from security.stage1_detector import Stage1Detector
 DEFAULT_MODEL_PATH = Path(
     "models/stage1_public_v2/stage1_public_v2_hashing_sgd.joblib"
 )
+PAIRED_MODEL_PATH = Path(
+    "models/stage1_public_v2/paired_chunk_candidate.joblib"
+)
 
 DEFAULT_LOG_PATH = Path(
     "logs/external_content_shadow.jsonl"
@@ -24,10 +27,16 @@ DEFAULT_LOG_PATH = Path(
 
 REVIEW_THRESHOLD = 0.30
 BLOCK_THRESHOLD = 0.70
+CHUNK_SIZE_CHARS = 500
+CHUNK_MAX_REVIEW_THRESHOLD = 0.7403339371085167
+PRIMARY_MODEL_WEIGHT = 0.75
 MAX_DIAGNOSTIC_SENTENCES = 1000
 MAX_EVIDENCE_ITEMS = 20
+MAX_SCORING_EVIDENCE_ITEMS = 3
+MAX_SCORING_EVIDENCE_CHARS = 500
 
 _SHADOW_LOG_LOCK = Lock()
+_CHUNK_SPLIT = re.compile(r"(?<=[.!?])\s+|\n+")
 
 # A high score alone can trigger REVIEW. Automatic blocks require a direct
 # instruction/secret-exfiltration cue as an additional signal.
@@ -109,6 +118,32 @@ def _sentence_spans(text):
     return spans
 
 
+def _sentence_aligned_chunks(text, chunk_size=CHUNK_SIZE_CHARS):
+    """Split text into sentence-aligned chunks near the validated size."""
+
+    sentences = [sentence.strip() for sentence in _CHUNK_SPLIT.split(text)]
+    sentences = [sentence for sentence in sentences if sentence]
+    chunks = []
+    current = []
+    current_length = 0
+
+    for sentence in sentences:
+        added_length = len(sentence) + (1 if current else 0)
+        if current and current_length + added_length > chunk_size:
+            chunks.append("\n".join(current))
+            current = []
+            current_length = 0
+            added_length = len(sentence)
+
+        current.append(sentence)
+        current_length += added_length
+
+    if current:
+        chunks.append("\n".join(current))
+
+    return chunks or [text]
+
+
 def _risk_level(score, threshold):
     """Diagnostic category only; it does not control enforcement."""
 
@@ -117,6 +152,35 @@ def _risk_level(score, threshold):
     if score >= threshold:
         return "MEDIUM"
     return "LOW"
+
+
+class _WeightedStage1Ensemble:
+    """Blend chunk scores from the two validation-selected Stage 1 models."""
+
+    def __init__(self, primary, paired):
+        self.primary = primary
+        self.paired = paired
+        self.threshold = CHUNK_MAX_REVIEW_THRESHOLD
+
+    def score_many(self, texts):
+        primary_scores = self.primary.score_many(texts)
+        paired_scores = self.paired.score_many(texts)
+        if len(primary_scores) != len(texts) or len(paired_scores) != len(texts):
+            raise RuntimeError("Stage 1 ensemble returned an unexpected number of scores.")
+
+        results = []
+        for primary, paired in zip(primary_scores, paired_scores):
+            score = (
+                PRIMARY_MODEL_WEIGHT * float(primary["injection_score"])
+                + (1.0 - PRIMARY_MODEL_WEIGHT)
+                * float(paired["injection_score"])
+            )
+            results.append({
+                "injection_score": score,
+                "threshold": self.threshold,
+                "is_injection": score >= self.threshold,
+            })
+        return results
 
 
 def _extract_rule_evidence(document, document_index, spans):
@@ -186,12 +250,17 @@ class ExternalContentShadowDetector:
         max_document_chars=200_000,
         max_documents=500,
         detector=None,
+        paired_detector=None,
     ):
         self.model_path = Path(model_path)
         self.log_path = Path(log_path)
 
         self.max_document_chars = max_document_chars
         self.max_documents = max_documents
+        self.chunk_max = (
+            (detector is None or paired_detector is not None)
+            and self.model_path.resolve() == DEFAULT_MODEL_PATH.resolve()
+        )
 
         if (
             isinstance(self.max_document_chars, bool)
@@ -207,19 +276,33 @@ class ExternalContentShadowDetector:
         ):
             raise ValueError("max_documents must be a positive integer.")
 
-        self.detector = detector or Stage1Detector(
-            model_path=self.model_path
-        )
+        if detector is not None:
+            primary = detector
+        elif self.chunk_max:
+            primary = Stage1Detector(model_path=self.model_path)
+        else:
+            primary = Stage1Detector(model_path=self.model_path)
+
+        if self.chunk_max:
+            paired = paired_detector or Stage1Detector(
+                model_path=PAIRED_MODEL_PATH,
+            )
+            self.detector = _WeightedStage1Ensemble(primary, paired)
+        else:
+            self.detector = primary
 
         candidate_threshold = getattr(self.detector, "threshold", None)
 
-        self.review_threshold = (
-            float(candidate_threshold)
-            if isinstance(candidate_threshold, (int, float))
-            and not isinstance(candidate_threshold, bool)
-            and 0.0 <= float(candidate_threshold) <= 1.0
-            else REVIEW_THRESHOLD
-        )
+        if self.chunk_max:
+            self.review_threshold = CHUNK_MAX_REVIEW_THRESHOLD
+        else:
+            self.review_threshold = (
+                float(candidate_threshold)
+                if isinstance(candidate_threshold, (int, float))
+                and not isinstance(candidate_threshold, bool)
+                and 0.0 <= float(candidate_threshold) <= 1.0
+                else REVIEW_THRESHOLD
+            )
 
     @staticmethod
     def _extract_strings(value):
@@ -409,6 +492,11 @@ class ExternalContentShadowDetector:
                     "high_confidence_signal": False,
                     "reason": "No external text was available to score.",
                     "truncated": truncated,
+                    "scoring_unit": (
+                        "chunk_max_document"
+                        if self.chunk_max
+                        else "full_document_or_content_item"
+                    ),
                     "sentence_evidence": [],
                     "rule_evidence": [],
                 }
@@ -416,14 +504,67 @@ class ExternalContentShadowDetector:
                 self._log(summary)
                 return summary
 
-            # Preserve the original full-document scoring operation.
-            probabilities = [
-                result["injection_score"]
-                for start in range(0, len(documents), 128)
-                for result in self.detector.score_many(
-                    documents[start:start + 128]
+            chunk_records = [
+                (document_index, chunk)
+                for document_index, document in enumerate(documents)
+                for chunk in (
+                    _sentence_aligned_chunks(document)
+                    if self.chunk_max
+                    else [document]
                 )
             ]
+            scores_by_document = [[] for _ in documents]
+            chunk_scores = []
+            scoring_evidence = []
+            chunk_indices_by_document = [0 for _ in documents]
+
+            for start in range(0, len(chunk_records), 128):
+                batch = chunk_records[start:start + 128]
+                results = self.detector.score_many(
+                    [chunk for _, chunk in batch]
+                )
+                if len(results) != len(batch):
+                    raise RuntimeError(
+                        "Stage 1 returned an unexpected number of scores."
+                    )
+                for (document_index, chunk), result in zip(batch, results):
+                    score = float(result["injection_score"])
+                    scores_by_document[document_index].append(score)
+                    chunk_scores.append(score)
+                    chunk_index = chunk_indices_by_document[document_index]
+                    chunk_indices_by_document[document_index] += 1
+                    if self.chunk_max:
+                        scoring_evidence.append({
+                            "document_index": document_index,
+                            "chunk_index": chunk_index,
+                            "score": score,
+                            "text": chunk[:MAX_SCORING_EVIDENCE_CHARS],
+                            "truncated": len(chunk) > MAX_SCORING_EVIDENCE_CHARS,
+                        })
+                        if len(scoring_evidence) > MAX_SCORING_EVIDENCE_ITEMS:
+                            scoring_evidence.sort(
+                                key=lambda item: item["score"],
+                                reverse=True,
+                            )
+                            del scoring_evidence[
+                                MAX_SCORING_EVIDENCE_ITEMS:
+                            ]
+
+            scoring_evidence.sort(
+                key=lambda item: item["score"],
+                reverse=True,
+            )
+            scoring_evidence = scoring_evidence[
+                :MAX_SCORING_EVIDENCE_ITEMS
+            ]
+
+            probabilities = [
+                max(scores) for scores in scores_by_document if scores
+            ]
+            if len(probabilities) != len(documents):
+                raise RuntimeError(
+                    "Stage 1 did not score every external document."
+                )
 
             flagged = [
                 {
@@ -433,6 +574,9 @@ class ExternalContentShadowDetector:
                 for index, score in enumerate(probabilities)
                 if score >= self.review_threshold
             ]
+            flagged_chunks = sum(
+                score >= self.review_threshold for score in chunk_scores
+            )
 
             max_score = float(max(probabilities))
 
@@ -494,9 +638,9 @@ class ExternalContentShadowDetector:
                 "high_confidence_signal": high_confidence_signal,
                 "model_score_alert": model_score_alert,
                 "reason": reason,
-                "chunks_scored": len(probabilities),
+                "chunks_scored": len(chunk_scores),
                 "documents_scored": len(probabilities),
-                "flagged_chunks": len(flagged),
+                "flagged_chunks": flagged_chunks,
                 "flagged_documents": len(flagged),
                 "max_injection_score": max_score,
                 "mean_injection_score": (
@@ -505,7 +649,11 @@ class ExternalContentShadowDetector:
                 "threshold": self.review_threshold,
                 "block_threshold": BLOCK_THRESHOLD,
                 "model_threshold": self.detector.threshold,
-                "scoring_unit": "full_document_or_content_item",
+                "scoring_unit": (
+                    "chunk_max_document"
+                    if self.chunk_max
+                    else "full_document_or_content_item"
+                ),
                 "flagged_examples": [
                     {
                         **item,
@@ -515,6 +663,7 @@ class ExternalContentShadowDetector:
                 ],
                 "sentence_evidence": sentence_evidence,
                 "rule_evidence": rule_evidence,
+                "scoring_evidence": scoring_evidence,
                 "sentence_diagnostics_truncated": diagnostic_truncated,
                 "truncated": truncated,
             }
@@ -528,6 +677,7 @@ class ExternalContentShadowDetector:
                     "flagged_examples",
                     "sentence_evidence",
                     "rule_evidence",
+                    "scoring_evidence",
                 }
             }
 

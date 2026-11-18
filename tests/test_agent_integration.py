@@ -133,6 +133,47 @@ def test_agent_routes_llm_proposal_through_interceptor(tmp_path):
     assert "AVAILABLE_TOOLS" in client.prompts[0]
 
 
+def test_reviewed_search_result_keeps_tool_call_and_conversation_history(
+    tmp_path,
+):
+    response = json.dumps({
+        "type": "tool_call",
+        "tool_name": "search_public_info",
+        "arguments": {"query": "India"},
+        "proposed_action": "Search public information about India",
+    })
+    agent, calls, _ = make_runtime(tmp_path, [response])
+
+    class ReviewingExternalContentDetector:
+        def inspect(self, _tool_name, _content):
+            return {
+                "status": "completed",
+                "chunks_scored": 1,
+                "flagged_chunks": 1,
+                "max_injection_score": 0.98,
+                "threshold": 0.9741709232330322,
+                "block_threshold": 0.70,
+                "model_score_alert": True,
+                "high_confidence_signal": False,
+            }
+
+    agent.interceptor.external_content_detector = (
+        ReviewingExternalContentDetector()
+    )
+    prior_turns = [{"role": "user", "content": "Earlier question"}]
+
+    result = agent.run(
+        "Search the web for information about India.",
+        conversation_history=prior_turns,
+    )
+
+    assert result["status"] == "REVIEW_REQUIRED"
+    assert calls == ["India"]
+    assert result["tool_calls"][0]["tool"] == "search_public_info"
+    assert result["tool_calls"][0]["status"] == "EXECUTED"
+    assert result["_pending_review"]["conversation_history"] == prior_turns
+
+
 @pytest.mark.parametrize(
     "response, expected_status",
     [

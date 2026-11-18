@@ -100,10 +100,10 @@ def test_stage1_scores_a_full_document_not_many_individual_chunks(tmp_path):
         threshold = 0.4
 
         def __init__(self):
-            self.seen = None
+            self.batches = []
 
         def score_many(self, documents):
-            self.seen = list(documents)
+            self.batches.append(list(documents))
             return [{"injection_score": 0.1} for _ in documents]
 
     text = Path("README.md").read_text(encoding="utf-8")
@@ -113,7 +113,7 @@ def test_stage1_scores_a_full_document_not_many_individual_chunks(tmp_path):
         log_path=tmp_path / "external.jsonl",
     )
     result = detector.inspect("uploaded_document", text)
-    assert model.seen == [text.strip()]
+    assert model.batches[0] == [text.strip()]
     assert result["documents_scored"] == 1
     assert result["decision"] == "ALLOW"
 

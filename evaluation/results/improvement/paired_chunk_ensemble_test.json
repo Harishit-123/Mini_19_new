@@ -1,0 +1,73 @@
+{
+  "calibration_split": "validation",
+  "evaluated_split": "test",
+  "test_used_for_model_or_threshold_selection": false,
+  "rows": 6390,
+  "fpr_limit_used_for_validation_selection": 0.05,
+  "test_thresholds_from_validation": {
+    "existing_500_character_chunk_max": 0.9741709232330322,
+    "paired_span_model": 0.882611870765686,
+    "runtime_75_25_blend_then_chunk_max": 0.8718042224645615
+  },
+  "selected_ensemble": {
+    "existing_model_weight": 0.75,
+    "paired_model_weight": 0.25,
+    "aggregation": "blend_chunk_scores_then_document_max",
+    "review_threshold_selected_for_90_percent_validation_recall": 0.7403339371085167,
+    "alternative_threshold_selected_for_5_percent_validation_fpr": 0.8718042224645615
+  },
+  "metrics": {
+    "existing_500_character_chunk_max": {
+      "threshold_from_validation": 0.9741709232330322,
+      "tp": 2169,
+      "fn": 1026,
+      "fp": 129,
+      "tn": 3066,
+      "attack_recall": 0.6788732394366197,
+      "false_positive_rate": 0.04037558685446009,
+      "precision": 0.943864229765013,
+      "roc_auc": 0.9126103237403905,
+      "average_precision": 0.9252023946350505
+    },
+    "paired_span_model": {
+      "threshold_from_validation": 0.882611870765686,
+      "tp": 2223,
+      "fn": 972,
+      "fp": 147,
+      "tn": 3048,
+      "attack_recall": 0.6957746478873239,
+      "false_positive_rate": 0.046009389671361506,
+      "precision": 0.9379746835443038,
+      "roc_auc": 0.8946293234979342,
+      "average_precision": 0.919520758151094
+    },
+    "runtime_75_25_blend_then_chunk_max": {
+      "threshold_from_validation": 0.8718042224645615,
+      "tp": 2504,
+      "fn": 691,
+      "fp": 111,
+      "tn": 3084,
+      "attack_recall": 0.7837245696400627,
+      "false_positive_rate": 0.03474178403755868,
+      "precision": 0.9575525812619503,
+      "roc_auc": 0.9452496932560411,
+      "average_precision": 0.9556424694255188
+    }
+  },
+  "runtime_blend_at_validation_90_percent_recall_threshold": {
+    "threshold_from_validation": 0.7403339371085167,
+    "tp": 2944,
+    "fn": 251,
+    "fp": 736,
+    "tn": 2459,
+    "attack_recall": 0.9214397496087637,
+    "false_positive_rate": 0.23035993740219093,
+    "precision": 0.8,
+    "roc_auc": 0.9452496932560411,
+    "average_precision": 0.9556424694255188
+  },
+  "validation_operating_point_for_90_percent_recall": {
+    "threshold": 0.7403339371085167,
+    "validation_fpr": 0.23974358974358975
+  }
+}

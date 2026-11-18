@@ -1,0 +1,47 @@
+{
+  "evaluation": "Held-out Stage 1 test; model-only chunk-max",
+  "test_used_for_model_selection": false,
+  "rows": 6390,
+  "test_sha256": "f98c975e1fac50e2db4010140a51436d64919c44a3e5b65738ffa1fbb22d5a4f",
+  "chunk_size_chars": 500,
+  "chunks_scored": 210504,
+  "threshold_source": "validation, 5% FPR ceiling",
+  "threshold": 0.9741709232330322,
+  "confusion": {
+    "tp": 2169,
+    "fn": 1026,
+    "fp": 129,
+    "tn": 3066
+  },
+  "attack_recall": 0.6788732394366197,
+  "false_positive_rate": 0.04037558685446009,
+  "precision": 0.943864229765013,
+  "f1": 0.7897323866739486,
+  "accuracy": 0.8192488262910798,
+  "roc_auc": 0.9126103237403905,
+  "average_precision": 0.9252023946350505,
+  "baseline_2000_chunk_test": {
+    "attack_recall": 0.585602503912363,
+    "false_positive_rate": 0.04381846635367762
+  },
+  "source_metrics": {
+    "perplexity-ai/browsesafe-plus-plus": {
+      "rows": 6040,
+      "attack_recall": 0.6917218543046357,
+      "false_positive_rate": 0.04205298013245033,
+      "tp": 2089,
+      "fn": 931,
+      "fp": 127,
+      "tn": 2893
+    },
+    "sleeepeer/PIArena": {
+      "rows": 350,
+      "attack_recall": 0.45714285714285713,
+      "false_positive_rate": 0.011428571428571429,
+      "tp": 80,
+      "fn": 95,
+      "fp": 2,
+      "tn": 173
+    }
+  }
+}

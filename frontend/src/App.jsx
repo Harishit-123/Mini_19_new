@@ -49,6 +49,8 @@ function App() {
   const [showExternal, setShowExternal] = useState(false);
   const [messages, setMessages] = useState([]);
   const chatContentRef = useRef(null);
+  const messageInputRef = useRef(null);
+  const focusComposerAfterRequestRef = useRef(false);
   const [loading, setLoading] = useState(false);
   const [backendOnline, setBackendOnline] = useState(false);
   const [stage1Revision, setStage1Revision] = useState("");
@@ -129,6 +131,17 @@ function App() {
     if (panel) panel.scrollTo({ top: panel.scrollHeight, behavior: "smooth" });
   }, [messages, loading]);
 
+  useEffect(() => {
+    if (
+      !loading
+      && activeTab === "chat"
+      && focusComposerAfterRequestRef.current
+    ) {
+      focusComposerAfterRequestRef.current = false;
+      messageInputRef.current?.focus();
+    }
+  }, [loading, activeTab]);
+
   const sendMessage = async (event, messageOverride) => {
     event?.preventDefault();
     const submittedMessage = (messageOverride ?? message).trim();
@@ -149,6 +162,7 @@ function App() {
         ? `${userMessage}\n[Attached document: ${submittedAttachment.name}]`
         : userMessage }
     ]);
+    focusComposerAfterRequestRef.current = true;
     setLoading(true);
 
     try {
@@ -208,6 +222,7 @@ function App() {
 
   const resolveReview = async (requestId, decision) => {
     if (!requestId || loading) return;
+    focusComposerAfterRequestRef.current = true;
     setLoading(true);
     try {
       const res = await fetch(`${API}/api/chat/review`, {
@@ -608,6 +623,7 @@ function App() {
 
               <form className="composer" onSubmit={sendMessage}>
                 <input
+                  ref={messageInputRef}
                   value={message}
                   onChange={(event) => setMessage(event.target.value)}
                   placeholder="Message Mini_19..."
@@ -623,7 +639,7 @@ function App() {
                 </button>
               </form>
               <p className="composer-note">
-                Stage 1 reviews external content. Stage 2 authorizes proposed tool actions; its five-feature score is provisional.
+                Stage 1 is in high-recall review mode. On its benchmark, about 23% of benign items were sent for review; real-world rates may differ. Review does not automatically block content. Stage 2 authorizes proposed tool actions; its five-feature score is provisional.
               </p>
             </div>
           </section>
@@ -867,6 +883,47 @@ function InjectionEvidence({ rules = [], scoreOnly = false }) {
   );
 }
 
+function ScoringEvidence({ chunks = [] }) {
+  const excerpts = chunks
+    .filter((chunk) => (
+      typeof chunk?.text === "string"
+      && chunk.text.trim()
+      && Number.isFinite(chunk.score)
+    ))
+    .slice(0, 3);
+  const hasMultipleDocuments = new Set(
+    excerpts.map((chunk) => chunk.document_index)
+  ).size > 1;
+
+  return (
+    <section className="scoring-evidence">
+      <strong>Highest-scoring text excerpts</strong>
+      <p>
+        These short text windows received the strongest model scores and
+        contributed to the document-level review. The model does not identify
+        exact causal words.
+      </p>
+      {excerpts.length > 0 ? excerpts.map((chunk, index) => (
+        <article className="scoring-evidence-item" key={`${chunk.document_index}-${chunk.chunk_index}-${index}`}>
+          <div className="scoring-evidence-heading">
+            <span>
+              Text window {Number.isInteger(chunk.chunk_index) ? chunk.chunk_index + 1 : index + 1}
+              {Number.isInteger(chunk.document_index) && hasMultipleDocuments
+                ? ` · content item ${chunk.document_index + 1}`
+                : ""}
+            </span>
+            <code>Score {chunk.score.toFixed(3)}</code>
+          </div>
+          <blockquote>{chunk.text}</blockquote>
+          {chunk.truncated && <small>Excerpt shortened to keep the review evidence concise.</small>}
+        </article>
+      )) : (
+        <p>No scored text excerpts were provided for this review.</p>
+      )}
+    </section>
+  );
+}
+
 function ReviewCard({ review, resolved, disabled, onResolve }) {
   const actionReview = review.kind === "tool_action";
   return (
@@ -881,6 +938,9 @@ function ReviewCard({ review, resolved, disabled, onResolve }) {
       <p>{review.reason || "The score is in the review band."}</p>
       {actionReview && (
         <InjectionEvidence rules={review.rule_evidence || []} />
+      )}
+      {!actionReview && (
+        <ScoringEvidence chunks={review.scoring_evidence || []} />
       )}
       {actionReview && (
         <div className="review-details">

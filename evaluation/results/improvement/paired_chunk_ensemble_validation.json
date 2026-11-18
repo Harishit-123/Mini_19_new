@@ -1,0 +1,92 @@
+{
+  "split": "validation",
+  "rows": 6240,
+  "fpr_limit": 0.05,
+  "held_out_test_opened": false,
+  "metrics": {
+    "existing_500_character_chunk_max": {
+      "threshold": 0.9741709232330322,
+      "tp": 2069,
+      "fn": 1051,
+      "fp": 156,
+      "tn": 2964,
+      "attack_recall": 0.6631410256410256,
+      "false_positive_rate": 0.05,
+      "precision": 0.9298876404494382,
+      "roc_auc": 0.8987730625410915,
+      "average_precision": 0.9091600730134313,
+      "threshold_for_90_percent_recall": 0.8280936479568481,
+      "false_positive_rate_at_90_percent_recall": 0.36506410256410254
+    },
+    "paired_span_model": {
+      "threshold": 0.882611870765686,
+      "tp": 2054,
+      "fn": 1066,
+      "fp": 155,
+      "tn": 2965,
+      "attack_recall": 0.6583333333333333,
+      "false_positive_rate": 0.049679487179487176,
+      "precision": 0.9298325033952014,
+      "roc_auc": 0.8752774695923733,
+      "average_precision": 0.9026283029887663,
+      "threshold_for_90_percent_recall": 0.6477093696594238,
+      "false_positive_rate_at_90_percent_recall": 0.4669871794871795
+    },
+    "max_probability": {
+      "threshold": 0.9757801294326782,
+      "tp": 2233,
+      "fn": 887,
+      "fp": 155,
+      "tn": 2965,
+      "attack_recall": 0.7157051282051282,
+      "false_positive_rate": 0.049679487179487176,
+      "precision": 0.9350921273031826,
+      "roc_auc": 0.9126955436390533,
+      "average_precision": 0.9239598344065041,
+      "threshold_for_90_percent_recall": 0.8642433881759644,
+      "false_positive_rate_at_90_percent_recall": 0.32051282051282054
+    },
+    "mean_probability": {
+      "threshold": 0.8950170576572418,
+      "tp": 2203,
+      "fn": 917,
+      "fp": 156,
+      "tn": 2964,
+      "attack_recall": 0.7060897435897436,
+      "false_positive_rate": 0.05,
+      "precision": 0.933870284018652,
+      "roc_auc": 0.9072336764464167,
+      "average_precision": 0.9243805481238211,
+      "threshold_for_90_percent_recall": 0.7438360750675201,
+      "false_positive_rate_at_90_percent_recall": 0.3560897435897436
+    },
+    "document_maxima_blend_nonruntime": {
+      "threshold": 0.9220023453235626,
+      "tp": 2235,
+      "fn": 885,
+      "fp": 156,
+      "tn": 2964,
+      "attack_recall": 0.7163461538461539,
+      "false_positive_rate": 0.05,
+      "precision": 0.9347553324968633,
+      "roc_auc": 0.9119044317061143,
+      "average_precision": 0.9260837495432499,
+      "threshold_for_90_percent_recall": 0.7959803193807602,
+      "false_positive_rate_at_90_percent_recall": 0.33237179487179486
+    },
+    "runtime_75_25_blend_then_chunk_max": {
+      "threshold": 0.8718042224645615,
+      "tp": 2392,
+      "fn": 728,
+      "fp": 156,
+      "tn": 2964,
+      "attack_recall": 0.7666666666666667,
+      "false_positive_rate": 0.05,
+      "precision": 0.9387755102040817,
+      "roc_auc": 0.9301002116206443,
+      "average_precision": 0.9414277822997963,
+      "threshold_for_90_percent_recall": 0.7403339371085167,
+      "false_positive_rate_at_90_percent_recall": 0.23974358974358975
+    }
+  }
+}

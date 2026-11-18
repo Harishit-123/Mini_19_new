@@ -717,3 +717,62 @@ th, td { padding: 14px 17px; border-bottom: 1px solid #252d3c; white-space: nowr
   font-size: 11px;
   line-height: 1.6;
 }
+
+.scoring-evidence {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid #67502a;
+  border-radius: 9px;
+  background: #211d17;
+}
+
+.scoring-evidence > strong {
+  color: #f0bd68;
+  font-size: 11px;
+}
+
+.scoring-evidence > p {
+  margin: 0;
+  color: #c8bea9;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.scoring-evidence-item {
+  padding: 9px;
+  border: 1px solid #4b3b24;
+  border-radius: 7px;
+  background: #171923;
+}
+
+.scoring-evidence-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #a9a18f;
+  font-size: 10px;
+}
+
+.scoring-evidence-heading code {
+  color: #f0bd68;
+  font-variant-numeric: tabular-nums;
+}
+
+.scoring-evidence-item blockquote {
+  margin: 8px 0 0;
+  color: #e0d8e3;
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.scoring-evidence-item small {
+  display: block;
+  margin-top: 6px;
+  color: #a9a18f;
+  font-size: 9px;
+}

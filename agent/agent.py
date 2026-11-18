@@ -942,7 +942,11 @@ class Agent:
                 raise ValueError("Invalid detector scores.")
             if not isinstance(review_threshold, (int, float)) or not isinstance(block_threshold, (int, float)):
                 raise ValueError("Invalid policy thresholds.")
-            if not (0.0 <= float(max_score) <= 1.0 and 0.0 <= float(review_threshold) < float(block_threshold) <= 1.0):
+            if not (
+                0.0 <= float(max_score) <= 1.0
+                and 0.0 <= float(review_threshold) <= 1.0
+                and 0.0 <= float(block_threshold) <= 1.0
+            ):
                 raise ValueError("Detector scores are outside valid bounds.")
             high_confidence_signal = result.get("high_confidence_signal") is True
             truncated = result.get("truncated") is True
@@ -998,6 +1002,12 @@ class Agent:
                     if isinstance(result.get("rule_evidence"), list)
                     else []
                 ),
+                "scoring_evidence": (
+                    result.get("scoring_evidence", [])
+                    if decision == "REVIEW"
+                    and isinstance(result.get("scoring_evidence"), list)
+                    else []
+                ),
             })
 
         except Exception as exc:
@@ -1023,6 +1033,7 @@ class Agent:
             "reason": inspection.get("reason"),
             # Compact, exact rule matches only.
             "rule_evidence": inspection.get("rule_evidence", []),
+            "scoring_evidence": inspection.get("scoring_evidence", []),
         }
 
     def resolve_review(self, pending, *, approved):

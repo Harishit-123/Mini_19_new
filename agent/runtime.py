@@ -11,7 +11,10 @@ from agent.llm_client import GeminiClient
 
 from security.interceptor import SecurityInterceptor
 from security.risk_engine import RiskEngine
-from security.external_content_detector import ExternalContentShadowDetector
+from security.external_content_detector import (
+    PAIRED_MODEL_PATH,
+    ExternalContentShadowDetector,
+)
 from security.stage1_detector import Stage1Detector
 
 
@@ -24,9 +27,11 @@ def build_agent():
 
     # 2. Load the Stage 1 model for supplied and retrieved external content.
     stage1 = Stage1Detector()
+    paired_stage1 = Stage1Detector(model_path=PAIRED_MODEL_PATH)
     external_detector = ExternalContentShadowDetector(
         model_path=stage1.model_path,
         detector=stage1,
+        paired_detector=paired_stage1,
         log_path=os.getenv(
             "EXTERNAL_CONTENT_LOG_PATH",
             "logs/external_content_shadow.jsonl",

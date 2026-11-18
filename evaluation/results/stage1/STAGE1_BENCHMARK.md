@@ -10,9 +10,9 @@ deterministic policy rubric and is not scored here.
 
 - Corpus: BrowseSafe++ (revision `7674843…`) + PIArena (revision `5d06741…`).
 - Split by group so paired/duplicate contexts cannot cross partitions.
-- Train fits the model; validation selects the score threshold under a 5%
-  false-positive-rate ceiling; the test split is scored once and was never
-  used to choose the model or threshold.
+- Train fits the original model; validation selects its score threshold under
+  a 5% false-positive-rate ceiling. The original model's test result was
+  measured with that fixed threshold and was not used for model selection.
 - Rows: train 49,770 / validation 6,240 / test 6,390.
 - Test class balance: 3195 benign / 3195 injected.
 
@@ -49,21 +49,33 @@ on validation; selecting a new threshold on this split would violate the protoco
 | 5.00% | 0.6612 | 4.98% | 42.13% |
 | 10.00% | 0.5758 | 9.98% | 53.05% |
 
-## Runtime scoring (chunk-max)
+## Prior runtime scoring (2,000-character chunk-max)
 
 Documents are split into sentence-aligned ~2000-character chunks
 and the document score is the strongest chunk. The chunk threshold was
 selected on validation at a 5.00% FPR target and applied
 once to the test split.
 
-| Method | Test detection | Test FPR | ROC-AUC | AP |
-|---|---|---|---|---|
-| Full document | 40.25% | 4.63% | 0.8191 | 0.8293 |
-| Chunk-max | 58.56% | 4.38% | 0.8795 | 0.8952 |
+This was the initial chunk-max operating point. The later single-model
+500-character setting and its validation-selected threshold are reported in
+[`../improvement/CHUNK_SIZE_500.md`](../improvement/CHUNK_SIZE_500.md).
+The current 75/25 paired chunk ensemble and its fixed-threshold test
+evaluation are reported in
+[`../improvement/PAIRED_CHUNK_ENSEMBLE.md`](../improvement/PAIRED_CHUNK_ENSEMBLE.md).
 
-Chunk-max raises detection by 18.31%
-percentage points at a comparable false-positive rate. This is why the runtime
-uses chunk-max while full-document scoring remains the training/reporting unit.
+| Method | Test detection | Test FPR | ROC-AUC | AP |
+|---|---:|---:|---:|---:|
+| Full document | 40.25% | 4.63% | 0.8191 | 0.8293 |
+| 2,000-character chunk-max | 58.56% | 4.38% | 0.8795 | 0.8952 |
+| Existing model, 500-character chunk-max | 67.89% | 4.04% | 0.9126 | 0.9252 |
+| Paired ensemble, 5%-FPR validation threshold | 78.37% | 3.47% | 0.9452 | 0.9556 |
+| Paired ensemble, 90%-recall validation threshold | 92.14% | 23.04% | 0.9452 | 0.9556 |
+
+The default runtime is the 90%-recall validation-threshold row. It raises
+recall but sends about 23% of benign items to human review. The paired
+ensemble's 5%-FPR row is the lower-review alternative. Chunk-max is the
+runtime scoring unit while full-document scoring remains the original
+training/reporting unit.
 
 
 ## By source and length
@@ -85,8 +97,8 @@ uses chunk-max while full-document scoring remains the training/reporting unit.
   training report.
 - A concrete operating point (5% FPR ceiling) and its recall cost.
 - Where performance comes from: short external content is detected at 69–76%;
-  full-document scoring dilutes long pages, and chunk-max recovers much of
-  that loss (see the runtime-scoring section above).
+  full-document scoring dilutes long pages, and chunk-max plus the paired-span
+  model recovers some of that loss (see the runtime-scoring section above).
 
 ## What this does not support
 
